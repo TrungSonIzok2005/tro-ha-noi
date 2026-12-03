@@ -1,5 +1,18 @@
 # Trọ Hà Nội — Android & iPhone
 
+## Bản online dùng cho đồ án
+
+- Web quản trị: https://tro-ha-noi.onrender.com/web/admin/
+- Web chủ trọ: https://tro-ha-noi.onrender.com/web/landlord/
+- API: https://tro-ha-noi.onrender.com (`/health` kiểm tra kết nối TiDB).
+
+Backend chạy trên Render, database TiDB Cloud Starter tương thích MySQL; có thể dùng khi tắt
+VS Code và Backend local. Gói Render Free có thời gian chờ khi thức dậy sau lúc không sử dụng.
+Tài khoản cloud có mật khẩu ngẫu nhiên riêng, lưu trong `Database/data/cloud-demo-accounts.json`
+trên máy phát triển (bị loại khỏi Git); mật khẩu demo local bên dưới không áp dụng cho cloud.
+APK thử nghiệm 1.0.2+3 đã cài trên LDPlayer và dùng API online.
+Xem [hướng dẫn triển khai](docs/PHAT_HANH.md) để build lại APK và cấu hình thiết bị khác.
+
 Ứng dụng Flutter tìm phòng trọ Hà Nội, có đăng ký/đăng nhập, ba vai trò và máy chủ dùng chung. Dữ liệu tài khoản, tin, yêu thích, lịch hẹn, đánh giá và báo cáo được lưu trong **MySQL** trên máy chủ; các điện thoại kết nối cùng API sẽ sử dụng cùng dữ liệu.
 
 | Vai trò | Chức năng |

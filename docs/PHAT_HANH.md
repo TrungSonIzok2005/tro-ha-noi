@@ -203,15 +203,34 @@ và hạn mức miễn phí hàng tháng. TiDB không phải MySQL Server; cần
 kiểm thử schema, ràng buộc, khóa giao dịch và thanh toán trước khi thay kết nối cloud.
 MySQL local vẫn được giữ nguyên. Kết nối cloud sử dụng TiDB Starter và cấu hình riêng.
 
-## Phương án đang chuẩn bị: Render + TiDB Cloud Starter
+## Đã triển khai: Render + TiDB Cloud Starter
 
 Người dùng đã đồng ý dùng hệ tương thích MySQL để triển khai miễn phí. Cấu hình `render.yaml`
 hiện dành cho TiDB Cloud Starter; phần Aiven phía trên chỉ còn tham khảo cho phương án có phí.
 Ngày 04/12/2026 đã tạo schema cloud `tro_hanoi` với 17 bảng, xác minh TLS và chạy thành công
 7 kiểm thử trên các database TiDB tạm riêng: đăng ký/đăng nhập, phân quyền phòng, khóa giao dịch,
 liên kết người thuê và xác nhận chuyển khoản. Các database thử được dọn sau kiểm thử.
-Chưa có URL Render online; database ứng dụng cloud chưa nạp tài khoản hoặc dữ liệu demo.
-Dữ liệu local vẫn giữ nguyên. Cần kiểm tra HTTP, web và app sau khi triển khai Render.
+Địa chỉ online: https://tro-ha-noi.onrender.com, web tại `/web/`, quản trị tại `/web/admin/`,
+chủ trọ tại `/web/landlord/`. `/health` đã trả HTTP 200 với `status: ok`, `database: tidb`.
+Đã kiểm tra đăng nhập 5 tài khoản qua HTTPS, đăng nhập web quản trị/chủ trọ, chặn truy cập sai vai trò,
+giao diện web ở chiều rộng 390px và app Android trên LDPlayer. App hiển thị 3 hóa đơn riêng của sinh viên.
+Cloud có 5 tài khoản, 14 phòng demo, 8 đánh giá, 2 lượt thuê, 3 người ở, 6 hóa đơn và 4 phiếu thu.
+Mật khẩu cloud được tạo ngẫu nhiên, khác mật khẩu demo local; chỉ lưu ở
+`Database/data/cloud-demo-accounts.json` trên máy phát triển, không đưa lên GitHub.
+Không có QR ngân hàng thật trong bộ demo. Dữ liệu local vẫn giữ nguyên.
+
+APK Android thử nghiệm phiên bản 1.0.2+3 đã cài trên LDPlayer và lưu API HTTPS trên thiết bị.
+File APK: `Frontend/build/app/outputs/flutter-apk/app-debug.apk`. Đây là bản debug để trình diễn,
+chưa phải bản ký phát hành để gửi lên Google Play. Build lại cùng cấu hình từ thư mục `Frontend`:
+
+```powershell
+..\.tools\flutter\bin\flutter.bat build apk --debug --dart-define=API_URL=https://tro-ha-noi.onrender.com
+```
+
+Thiết bị đã lưu API cũ cần vào **Cấu hình kết nối** để đổi sang URL HTTPS ở trên; build flag chỉ
+đặt giá trị mặc định cho thiết bị chưa có cấu hình. LDPlayer hiện tại đã được chuyển sang cloud.
+Backend online và database cloud không phụ thuộc VS Code hoặc máy chủ local.
+Chưa thực hiện kiểm tra khi tắt hẳn máy tính hoặc từ mạng di động.
 
 1. Đăng nhập [TiDB Cloud](https://tidbcloud.com/) bằng GitHub. Tạo **Starter**, chọn
    **MySQL-compatible**, chọn gói trong hạn mức miễn phí và không bật chi tiêu trả phí.
