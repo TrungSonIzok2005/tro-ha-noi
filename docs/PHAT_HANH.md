@@ -201,19 +201,23 @@ Nguồn: [Render Free](https://render.com/docs/free),
 [TiDB Cloud Starter](https://docs.pingcap.com/tidbcloud/select-cluster-tier/) có chế độ tương thích MySQL
 và hạn mức miễn phí hàng tháng. TiDB không phải MySQL Server; cần được đồng ý chọn hệ này và chạy
 kiểm thử schema, ràng buộc, khóa giao dịch và thanh toán trước khi thay kết nối cloud.
-Hiện project vẫn dùng MySQL local, chưa thay hệ cơ sở dữ liệu hoặc công bố tương thích TiDB.
+MySQL local vẫn được giữ nguyên. Kết nối cloud sử dụng TiDB Starter và cấu hình riêng.
 
 ## Phương án đang chuẩn bị: Render + TiDB Cloud Starter
 
 Người dùng đã đồng ý dùng hệ tương thích MySQL để triển khai miễn phí. Cấu hình `render.yaml`
 hiện dành cho TiDB Cloud Starter; phần Aiven phía trên chỉ còn tham khảo cho phương án có phí.
-Chưa có URL online hoặc kết quả kiểm thử với TiDB cloud thật. Dữ liệu local vẫn giữ nguyên.
+Ngày 04/12/2026 đã tạo schema cloud `tro_hanoi` với 17 bảng, xác minh TLS và chạy thành công
+7 kiểm thử trên các database TiDB tạm riêng: đăng ký/đăng nhập, phân quyền phòng, khóa giao dịch,
+liên kết người thuê và xác nhận chuyển khoản. Các database thử được dọn sau kiểm thử.
+Chưa có URL Render online; database ứng dụng cloud chưa nạp tài khoản hoặc dữ liệu demo.
+Dữ liệu local vẫn giữ nguyên. Cần kiểm tra HTTP, web và app sau khi triển khai Render.
 
 1. Đăng nhập [TiDB Cloud](https://tidbcloud.com/) bằng GitHub. Tạo **Starter**, chọn
    **MySQL-compatible**, chọn gói trong hạn mức miễn phí và không bật chi tiêu trả phí.
    Đặt tên `tro-hanoi`; chọn Singapore nếu giao diện có và nằm trong lựa chọn miễn phí.
 2. Trong **Connect**, lấy host, port, user; tạo mật khẩu trực tiếp trên giao diện.
-   Tạo database `tro_hanoi` bằng SQL Editor nếu chưa có. Không gửi mật khẩu hay URL chứa mật khẩu trong chat.
+   Database ứng dụng là `tro_hanoi`. Không gửi mật khẩu hay URL chứa mật khẩu trong chat.
 3. Copy `Backend/.env.cloud.example` thành `Backend/.env.cloud` (đã được Git bỏ qua), điền
    các thông số vào file local này. Giữ `MYSQL_SSL=1`. Không thay `Backend/.env` đang phục vụ app local.
 4. Kiểm tra kết nối từ thư mục gốc:
@@ -226,6 +230,8 @@ Chưa có URL online hoặc kết quả kiểm thử với TiDB cloud thật. D�
    TLS xác minh CA của hệ điều hành và hostname. Nếu TiDB chưa bật CHECK constraints, chạy
    `SET GLOBAL tidb_enable_check_constraint=ON;` trong SQL Editor của cluster rồi kiểm tra lại.
    Không bỏ các ràng buộc để ép deploy nếu tài khoản/cluster không hỗ trợ; cần xem lỗi và điều chỉnh.
+   Nếu database chưa tồn tại, thêm `--create-database --initialize` để tạo database ứng dụng và
+   các bảng còn thiếu; lệnh không thay thế hoặc xóa database đã có.
 5. Sau khi kiểm tra, khởi tạo schema và admin riêng (nhập mật khẩu trực tiếp trong terminal):
 
    ```powershell
