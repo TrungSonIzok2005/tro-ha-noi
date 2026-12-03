@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'ui_helpers.dart';
+import 'development_credits.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Session session;
@@ -172,6 +173,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onPressed: () => run(widget.session.logout),
           icon: const Icon(Icons.logout),
           label: const Text('Đăng xuất'),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Đội ngũ phát triển',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                const DevelopmentCredits(),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 20),
       ],

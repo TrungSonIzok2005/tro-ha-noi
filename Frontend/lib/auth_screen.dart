@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'ui_helpers.dart';
 import 'design.dart';
+import 'development_credits.dart';
 
 class AuthScreen extends StatefulWidget {
   final Session session;
@@ -105,9 +106,15 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: BrandMark(),
+                    Row(
+                      children: [
+                        const Expanded(child: BrandMark()),
+                        IconButton(
+                          tooltip: 'Đội ngũ phát triển',
+                          onPressed: () => showDevelopmentCredits(context),
+                          icon: const Icon(Icons.info_outline_rounded),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 22),
                     if (!register) ...[
