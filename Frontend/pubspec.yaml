@@ -1,0 +1,21 @@
+name: tro_hanoi
+description: Ung dung tim kiem va quan ly phong tro Ha Noi.
+publish_to: none
+version: 1.0.1+2
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+  flutter: '>=3.35.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.3
+  url_launcher: ^6.3.1
+  http: ^1.2.2
+  flutter_secure_storage: ^11.2.0
+  share_plus: ^13.3.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true

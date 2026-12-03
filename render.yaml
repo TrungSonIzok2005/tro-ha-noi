@@ -1,0 +1,25 @@
+# TiDB Cloud Starter (MySQL-compatible), within its free quota.
+# Run Backend/check_cloud.py before initializing/deploying against the cloud database.
+# Credentials are entered on Render, never committed to this file.
+services:
+  - type: web
+    name: tro-ha-noi
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r Backend/requirements.txt
+    startCommand: python Backend/app.py serve --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: MYSQL_SSL
+        value: "1"
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        sync: false
+      - key: MYSQL_DATABASE
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false

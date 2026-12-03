@@ -1,0 +1,68 @@
+# Frontend — ứng dụng Trọ Hà Nội
+
+Mã Flutter dùng chung cho Android và iOS.
+
+Web quản lý nằm tại [Web/](Web/README.md), phục vụ bởi Backend ở `/web/`.
+Web hoạt động độc lập với lệnh `flutter run` và dùng chung dữ liệu với app.
+
+Người thuê có tab **Hóa đơn**: xem tổng, chi tiết điện nước/phí, đã thu/còn nợ và lịch sử thu tiền.
+Chủ trọ liên kết email tài khoản trong chi tiết lượt thuê trên web; người thuê không tự xác nhận đã thanh toán.
+Mã giao diện nằm ở `lib/tenant_invoices.dart`, API chỉ đọc tại `/tenant/invoices`.
+
+Danh sách phòng sử dụng `SliverList.builder` để dựng khi cuộn, giữ vị trí theo tab và chỉ tải lại sau
+khi chi tiết phòng thực sự thay đổi. Lưu yêu thích cập nhật tại chỗ, không tải lại toàn bộ dữ liệu.
+Hóa đơn tải khi mở tab, giữ dữ liệu trong bộ nhớ phiên và có thể kéo xuống/nút tải lại để cập nhật ngay.
+
+- `lib/`: giao diện, kết nối API và các chức năng theo vai trò.
+- `test/`: kiểm thử Flutter.
+- `android/`, `ios/`: cấu hình nền tảng.
+- `pubspec.yaml`: cấu hình và thư viện.
+
+Từ thư mục gốc `DACN`, chạy `scripts\start-frontend.cmd`.
+Hoặc mở terminal tại `DACN/Frontend`:
+
+```bat
+flutter pub get
+flutter run
+```
+
+Khởi động backend bằng `scripts\start-local.cmd` từ thư mục gốc trước khi đăng nhập.
+Android Emulator dùng API `http://10.0.2.2:8000`.
+
+Kiểm tra và build trong thư mục này:
+
+```bat
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+APK nằm tại `Frontend/build/app/outputs/flutter-apk/app-debug.apk`, tính từ thư mục gốc.
+Build iOS cần macOS và Xcode; chưa được kiểm chứng trên máy hiện tại.
+
+## Thanh toán QR trên app
+
+Người thuê → **Hóa đơn** → mở hóa đơn → **Thanh toán bằng QR**. Màn hình hiển thị QR chủ trọ,
+số tiền, tài khoản và nội dung chuyển khoản để sao chép. Chụp màn hình hoặc chia sẻ ảnh QR,
+mở ứng dụng ngân hàng và chọn quét từ ảnh; kiểm tra người nhận, nhập số tiền/nội dung rồi chuyển.
+Sau khi ngân hàng báo thành công, quay lại app bấm **Tôi đã chuyển khoản** và gửi chủ trọ xác nhận.
+
+Thông báo chờ không làm giảm công nợ. Chủ trọ đối chiếu trên web rồi xác nhận; app tự làm mới
+15 giây khi đang mở màn hình có yêu cầu chờ, hoặc người thuê có thể kéo để tải lại. Người gửi có
+thể hủy thông báo còn chờ; đây không phải thao tác hoàn tiền ngân hàng. QR phải được chủ trọ tải
+lên web trước; tài khoản demo chưa gán QR nhận tiền.
+
+## Biểu tượng ứng dụng
+
+Icon dùng ngôi nhà trắng, cửa sổ vàng trên nền xanh của Trọ Hà Nội.
+Nguồn chỉnh sửa: `assets/branding/app-icon.svg`; ảnh gốc: `assets/branding/app-icon.png`.
+Android có icon thường, adaptive và monochrome; icon iPhone/iPad đã xuất đủ kích thước.
+
+Sau khi chỉnh SVG, chạy từ thư mục gốc (cần `Backend/requirements-dev.txt` và Chrome/Edge):
+
+```bat
+Backend\.venv\Scripts\python scripts\generate-app-icons.py
+```
+
+Script xuất lại PNG Android/iOS. Khi đổi hình dáng logo, cập nhật hai vector Android
+`ic_launcher_foreground.xml` và `ic_launcher_monochrome.xml` tương ứng trước khi build.

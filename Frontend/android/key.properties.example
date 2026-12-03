@@ -1,0 +1,6 @@
+# Copy to key.properties locally. Never commit real passwords or upload keys.
+# storeFile is relative to Frontend/android. Use forward slashes in paths.
+storeFile=upload-keystore.jks
+storePassword=REPLACE_WITH_YOUR_PASSWORD
+keyAlias=upload
+keyPassword=REPLACE_WITH_YOUR_PASSWORD
