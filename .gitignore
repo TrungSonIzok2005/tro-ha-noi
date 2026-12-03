@@ -1,4 +1,5 @@
 .dart_tool/
+.kotlin/
 .flutter-plugins*
 build/
 *.iml
@@ -19,6 +20,9 @@ Frontend/android/key.properties
 *.keystore
 *.p12
 *.mobileprovision
+*.apk
+*.aab
+PhatHanh/
 Frontend/ios/Pods/
 Frontend/ios/.symlinks/
 Frontend/ios/Flutter/Generated.xcconfig

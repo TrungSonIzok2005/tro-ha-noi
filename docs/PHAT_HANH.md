@@ -1,7 +1,7 @@
 # Đưa Trọ Hà Nội lên Google Play và App Store
 
-Kiểm tra ngày 26/10/2026. Đây là lộ trình chuẩn bị; ứng dụng chưa sẵn sàng gửi duyệt.
-Hiện chưa có tài khoản nhà phát triển, máy chủ HTTPS hoặc bản iOS đã kiểm thử.
+Cập nhật ngày 04/12/2026. Bản trình diễn đã có máy chủ HTTPS và database cloud;
+ứng dụng chưa sẵn sàng gửi duyệt lên cửa hàng. Chưa có tài khoản nhà phát triển hoặc bản iOS đã kiểm thử.
 
 ## 1. Đăng ký tài khoản do bạn sở hữu
 
@@ -20,7 +20,8 @@ liên tục 14 ngày trước khi xin quyền production. Đủ thời gian chư
 ## 2. Đưa Backend và MySQL lên máy chủ
 
 Chuẩn bị tên miền và máy chủ có thể chạy Python, MySQL, reverse proxy và HTTPS.
-Tách môi trường thử nghiệm khỏi dữ liệu vận hành chính thức. Chưa chọn nhà cung cấp hoặc mua dịch vụ.
+Tách môi trường thử nghiệm khỏi dữ liệu vận hành chính thức. Bản trình diễn hiện dùng Render + TiDB Starter,
+chi tiết cấu hình đang hoạt động ở cuối tài liệu; không cần mua dịch vụ để dùng bản demo trong hạn mức miễn phí.
 
 1. Tạo database và tài khoản MySQL riêng cho production, không dùng mật khẩu demo.
 2. Triển khai `Backend/`, `Database/schema.sql`, cài thư viện từ `Backend/requirements.txt`.
@@ -54,7 +55,9 @@ Nguồn: [Google — xóa tài khoản](https://support.google.com/googleplay/an
 
 Đã thay cấu hình ký debug cho release bằng upload key riêng. `flutter run` chế độ debug vẫn dùng bình thường.
 ID hiện tại: `vn.trohanoi.tro_hanoi`. Chốt ID trước khi tạo ứng dụng và tải bản đầu lên Console.
-Chưa tạo khóa ký thật hoặc AAB phát hành vì chưa có API công khai và thông tin ký của bạn.
+Đã tạo khóa ký release cục bộ tại `Frontend/android/upload-keystore.jks`, alias `upload`;
+cấu hình và mật khẩu nằm trong `Frontend/android/key.properties`. Các file này bị loại khỏi Git.
+Giữ bản sao lưu riêng để ký các lần cập nhật sau. Chưa build AAB hoặc gửi lên cửa hàng.
 
 Tạo khóa một lần trong PowerShell từ thư mục gốc (nếu chưa có khóa):
 
@@ -84,6 +87,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1 -A
 Script kiểm tra `/health`, chạy analyze/test rồi build AAB.
 File kết quả: `Frontend/build/app/outputs/bundle/release/app-release.aab`.
 `-CheckOnly` chỉ kiểm tra đầu vào cục bộ; không xác nhận API hoạt động, khóa hợp lệ hay đủ điều kiện xét duyệt.
+
+### APK Android để chia sẻ trực tiếp
+
+Build APK universal có chữ ký release và API online, từ thư mục gốc:
+
+```powershell
+cd Frontend
+..\.tools\flutter\bin\flutter.bat build apk --release --dart-define=API_URL=https://tro-ha-noi.onrender.com
+```
+
+APK gốc: `Frontend/build/app/outputs/flutter-apk/app-release.apk`.
+Bản đặt tên để chia sẻ: `PhatHanh/Tro-Ha-Noi-1.0.3.apk`, phiên bản 1.0.3+4.
+Hỗ trợ Android 7.0 trở lên, có armv7, arm64 và x86_64; cần Internet để sử dụng.
+Chỉ gửi file `.apk`, không gửi khóa ký, file mật khẩu hoặc cấu hình database.
+Bản release dùng chữ ký khác bản debug đã cài trên LDPlayer, nên không cài đè trực tiếp lên bản debug.
+Nếu chuyển thiết bị đã cài debug sang release, cần gỡ debug trước; thao tác đó xóa dữ liệu app trên thiết bị,
+không xóa dữ liệu tài khoản trên cloud. Không tự gỡ bản debug đang dùng trên LDPlayer.
 
 Ứng dụng mới hiện cần target API 36 trở lên; kiểm tra artifact thực tế trước khi upload.
 Project lấy SDK từ Flutter. [Google — target API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en).
