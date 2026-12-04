@@ -480,8 +480,9 @@ class WebUiTests(unittest.TestCase):
     def test_10_qr_upload_transfer_review_updates_invoice(self):
         from datetime import timedelta
         import base64
+        from io import BytesIO
+        from PIL import Image
         from rentals import today
-        from test_qr_payments import qr_fixture
         from playwright.sync_api import expect
         p = self.page
         self.login()
@@ -502,10 +503,17 @@ class WebUiTests(unittest.TestCase):
         p.get_by_label('Ngân hàng', exact=True).fill('PRIVATE TEST BANK')
         p.get_by_label('Số tài khoản', exact=True).fill('0000000000')
         p.get_by_label('Tên chủ tài khoản', exact=True).fill('TEST ONLY - DO NOT TRANSFER')
-        p.locator('input[name=qr_image]').set_input_files({'name': 'private-test.png', 'mimeType': 'image/png', 'buffer': base64.b64decode(qr_fixture().split(',')[1])})
+        # Phone screenshots exceed the former 2048 px limit. Some file pickers
+        # omit a useful MIME type; the server still verifies actual image bytes.
+        phone_image = BytesIO()
+        Image.new('RGB', (1440, 3200), 'white').save(phone_image, format='JPEG')
+        p.locator('input[name=qr_image]').set_input_files({'name': 'private-phone-test.JPG', 'mimeType': 'application/octet-stream', 'buffer': phone_image.getvalue()})
         p.get_by_role('button', name='Lưu QR nhận tiền', exact=True).click()
         expect(p.locator('#modal')).not_to_be_visible()
         expect(p.get_by_role('img', name='Mã QR nhận tiền của chủ trọ')).to_be_visible()
+        saved_profile = self.context.request.get(self.url + '/landlord/payment-profile', headers=headers).json()
+        with Image.open(BytesIO(base64.b64decode(saved_profile['qr_image'].split(',')[1]))) as saved_image:
+            self.assertEqual(saved_image.size, (922, 2048))
         student = self.context.request.post(self.url + '/auth/login', data={'email': 'sinhvien@demo.trohanoi.test', 'password': DEMO_PASSWORD}).json()['token']
         tenant_headers = {'Authorization': f'Bearer {student}'}
         base = self.url + f'/tenant/invoices/{invoice["id"]}'

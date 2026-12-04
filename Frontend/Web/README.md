@@ -143,8 +143,11 @@ Hướng dẫn triển khai HTTPS xem `docs/PHAT_HANH.md`; web hiện được p
 ## Nhận thanh toán QR
 
 Đăng nhập tài khoản chủ trọ → **Thanh toán QR** → **Thêm QR nhận tiền**. Nhập đúng ngân hàng,
-số tài khoản, tên chủ tài khoản và tải QR có sẵn từ ứng dụng ngân hàng (PNG/JPEG tối đa 2 MB,
-cạnh 100–2048 px). Dùng QR nhận tiền không cố định số tiền/nội dung. Có thể tạm tắt nhận QR.
+số tài khoản, tên chủ tài khoản và tải QR có sẵn từ ứng dụng ngân hàng (PNG/JPG/JPEG/WebP tối đa 10 MB,
+16 triệu điểm ảnh, mỗi cạnh tối thiểu 100 px). Ảnh điện thoại lớn được tự thu nhỏ khi lưu;
+Backend xoay đúng ảnh, bỏ metadata và giữ PNG riêng tư tối đa 2 MB. HEIC/HEIF cần xuất sang JPG/PNG,
+không chỉ đổi tên đuôi file. Dùng QR nhận tiền không cố định số tiền/nội dung.
+Tick **Cho phép người thuê thanh toán bằng QR** để bật; nếu bỏ tick, ảnh vẫn được lưu nhưng người thuê chưa thấy QR.
 
 Người thuê mở hóa đơn trong app để xem QR và gửi thông báo đã chuyển khoản. Trên web, bấm
 **Làm mới** → **Đối chiếu**, kiểm tra tiền thực vào ngân hàng rồi chọn **Đã nhận tiền** hoặc

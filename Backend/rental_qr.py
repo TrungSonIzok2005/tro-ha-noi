@@ -10,6 +10,61 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from rentals import today
 
 MAX_QR_BYTES = 2 * 1024 * 1024
+MAX_QR_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_QR_PIXELS = 16_000_000
+
+
+def normalize_qr_image(value):
+    """Accept phone exports, bound decoding work, and store a small private PNG."""
+    allowed_headers = {
+        'data:image/png;base64', 'data:image/jpeg;base64', 'data:image/jpg;base64',
+        'data:image/pjpeg;base64', 'data:image/webp;base64',
+    }
+    if not isinstance(value, str) or ',' not in value:
+        raise ValueError('Tải lên ảnh QR PNG, JPG/JPEG hoặc WebP, tối đa 10 MB.')
+    header, encoded = value.split(',', 1)
+    if header.lower() not in allowed_headers:
+        raise ValueError('Định dạng ảnh chưa được hỗ trợ. Hãy xuất QR thành PNG, JPG/JPEG hoặc WebP từ ứng dụng ngân hàng.')
+    if len(encoded) > 4 * ((MAX_QR_UPLOAD_BYTES + 2) // 3):
+        raise ValueError('Ảnh QR vượt quá 10 MB. Hãy chọn ảnh nhỏ hơn hoặc cắt vùng chứa QR.')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError('Dữ liệu ảnh QR bị lỗi. Hãy chọn lại file ảnh gốc.') from None
+    if not raw:
+        raise ValueError('File ảnh QR trống. Hãy chọn lại ảnh từ ứng dụng ngân hàng.')
+    if len(raw) > MAX_QR_UPLOAD_BYTES:
+        raise ValueError('Ảnh QR vượt quá 10 MB. Hãy chọn ảnh nhỏ hơn hoặc cắt vùng chứa QR.')
+    try:
+        with Image.open(BytesIO(raw), formats=['PNG', 'JPEG', 'WEBP']) as image:
+            if min(image.size) < 100:
+                raise ValueError('Ảnh QR quá nhỏ. Mỗi cạnh cần ít nhất 100 px; hãy dùng ảnh gốc rõ nét.')
+            if max(image.size) > 10000 or image.width * image.height > MAX_QR_PIXELS:
+                raise ValueError('Ảnh QR vượt 16 triệu điểm ảnh hoặc có cạnh dài quá 10000 px. Hãy cắt vùng QR trước khi tải lên.')
+            if getattr(image, 'is_animated', False):
+                raise ValueError('Hãy dùng ảnh QR tĩnh; ảnh động không được hỗ trợ.')
+            # Thumbnail before converting/transposing to avoid several full-size copies.
+            # JPEG draft decoding also reduces memory for large camera images.
+            image.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
+            clean = ImageOps.exif_transpose(image)
+            if clean.mode in ('RGBA', 'LA') or 'transparency' in clean.info:
+                rgba = clean.convert('RGBA')
+                clean = Image.new('RGB', rgba.size, 'white')
+                clean.paste(rgba, mask=rgba.getchannel('A'))
+            else:
+                clean = clean.convert('RGB')
+            clean.info.clear()
+            for edge in (2048, 1536, 1024, 768):
+                clean.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+                if min(clean.size) < 100:
+                    raise ValueError('Ảnh QR quá dài hoặc quá hẹp. Hãy cắt riêng vùng QR rồi tải lại.')
+                output = BytesIO()
+                clean.save(output, format='PNG', optimize=True)
+                if output.tell() <= MAX_QR_BYTES:
+                    return output.getvalue()
+            raise ValueError('Không tối ưu được ảnh QR. Hãy cắt vùng QR hoặc xuất lại ảnh PNG/JPG từ ngân hàng.')
+    except (OSError, UnidentifiedImageError, Image.DecompressionBombError):
+        raise ValueError('Không đọc được nội dung ảnh QR. File có thể bị hỏng hoặc chỉ được đổi đuôi; hãy xuất lại PNG/JPG từ ứng dụng ngân hàng.') from None
 
 
 def register_payment_qr(app, db, user, data, text, uid, now, error, number, day, invoice_row, log):
@@ -17,29 +72,13 @@ def register_payment_qr(app, db, user, data, text, uid, now, error, number, day,
     def qr_upload_limit():
         # Keep the smaller limit for every other API endpoint.
         if request.path == '/landlord/payment-profile' and request.method == 'PUT':
-            request.max_content_length = 3 * 1024 * 1024
+            request.max_content_length = 15 * 1024 * 1024
 
     def image_bytes(value):
-        if not isinstance(value, str) or not value.startswith(('data:image/png;base64,', 'data:image/jpeg;base64,')):
-            raise error('Tải lên ảnh QR định dạng PNG hoặc JPEG, tối đa 2 MB.')
         try:
-            raw = base64.b64decode(value.split(',', 1)[1], validate=True)
-            if not raw or len(raw) > MAX_QR_BYTES:
-                raise ValueError()
-            with Image.open(BytesIO(raw), formats=['PNG', 'JPEG']) as image:
-                if min(image.size) < 100 or max(image.size) > 2048 or image.width * image.height > 4_000_000:
-                    raise ValueError()
-                image.load()
-                clean = ImageOps.exif_transpose(image).convert('RGBA')
-                background = Image.new('RGBA', clean.size, 'white')
-                clean = Image.alpha_composite(background, clean).convert('RGB')
-                output = BytesIO()
-                clean.save(output, format='PNG', optimize=True)
-            if output.tell() > MAX_QR_BYTES:
-                raise ValueError()
-            return output.getvalue()
-        except (ValueError, binascii.Error, OSError, UnidentifiedImageError, Image.DecompressionBombError):
-            raise error('Ảnh QR không hợp lệ. Chọn PNG/JPEG rõ nét, cạnh 100–2048 px và tối đa 2 MB.')
+            return normalize_qr_image(value)
+        except ValueError as exc:
+            raise error(str(exc)) from None
 
     def profile_json(row):
         if not row:

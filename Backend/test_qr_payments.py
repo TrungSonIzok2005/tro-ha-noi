@@ -148,6 +148,21 @@ class QrPaymentTests(unittest.TestCase):
         self.assertEqual(self.call('PUT', '/landlord/payment-profile', self.owner, body).status_code, 200)
         self.assertEqual(self.call('PUT', '/me', self.owner, {'name': 'x' * 70000}).status_code, 413)
 
+    def test_large_phone_qr_upload_and_failed_replacement_preserves_profile(self):
+        body = self.profile_body()
+        output = BytesIO()
+        Image.new('RGB', (1440, 3200), 'white').save(output, format='JPEG')
+        body['qr_image'] = 'data:image/jpeg;base64,' + base64.b64encode(output.getvalue()).decode('ascii')
+        saved = self.call('PUT', '/landlord/payment-profile', self.owner, body)
+        self.assertEqual(saved.status_code, 200, saved.json)
+        with Image.open(BytesIO(base64.b64decode(saved.json['qr_image'].split(',')[1]))) as result:
+            self.assertEqual(result.size, (922, 2048))
+        bad = self.call('PUT', '/landlord/payment-profile', self.owner, {**body, 'qr_image': 'data:image/jpeg;base64,AAAA'})
+        self.assertEqual(bad.status_code, 400)
+        profile = self.call('GET', '/landlord/payment-profile', self.owner).json
+        self.assertEqual(profile['revision'], saved.json['revision'])
+        self.assertEqual(profile['qr_image'], saved.json['qr_image'])
+
     def test_concurrent_submission_and_confirmation_record_once(self):
         self.prepare()
         def send(_):

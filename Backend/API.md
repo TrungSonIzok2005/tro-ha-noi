@@ -62,16 +62,19 @@ Các truy vấn danh sách phòng tính điểm đánh giá theo nhóm; danh sá
 
 | Phương thức / đường dẫn | Nội dung |
 | --- | --- |
-| GET, PUT `/landlord/payment-profile` | Chủ trọ xem/lưu ngân hàng nhận tiền. PUT: `bank_name`, `account_number` (6–40 chữ/số), `account_name`, `instructions`, `enabled` (boolean), `qr_image` (data URI PNG/JPEG). Lần đầu hoặc khi đổi tài khoản phải gửi ảnh; bỏ ảnh để giữ QR hiện tại |
+| GET, PUT `/landlord/payment-profile` | Chủ trọ xem/lưu ngân hàng nhận tiền. PUT: `bank_name`, `account_number` (6–40 chữ/số), `account_name`, `instructions`, `enabled` (boolean), `qr_image` (data URI PNG/JPG/JPEG/WebP). Lần đầu hoặc khi đổi tài khoản phải gửi ảnh; bỏ ảnh để giữ QR hiện tại |
 | GET `/tenant/invoices/:id/transfer` | Chỉ người thuê được liên kết: số tiền còn nợ, `memo`, QR chủ trọ đang bật, `has_pending` và thông báo của chính người gửi |
 | POST `/tenant/invoices/:id/transfer-requests` | Báo đã chuyển: `amount`, `paid_on`, `reference`, `request_key` (16–80 chữ/số/gạch), `profile_revision` lấy từ QR vừa xem. Không tạo phiếu thu hoặc tự giảm nợ |
 | POST `/tenant/transfer-requests/:id/cancel` | Người gửi hủy thông báo còn chờ; không hủy/hoàn giao dịch ngân hàng |
 | GET `/landlord/transfer-requests` | Chủ trọ xem yêu cầu thuộc phòng của mình, kèm tài khoản nhận tiền tại thời điểm gửi |
 | POST `/landlord/transfer-requests/:id/review` | Chủ trọ đối chiếu: `decision` = `approved` / `rejected`, `review_note` tối đa 500 ký tự (bắt buộc ít nhất 2 khi từ chối) |
 
-Ảnh riêng tư lưu trong MySQL, không cung cấp URL công khai. PNG/JPEG tối đa 2 MB, cạnh 100–2048 px,
-tối đa 4 triệu điểm ảnh; Backend giải mã, loại metadata và chuẩn hóa PNG. Chỉ endpoint PUT cấu hình QR
-có giới hạn request 3 MB để chứa base64; các endpoint khác giữ giới hạn 64 KB.
+Ảnh riêng tư lưu trong MySQL, không cung cấp URL công khai. Nhận ảnh tĩnh PNG/JPG/JPEG/WebP tối đa
+10 MB, tối đa 16 triệu điểm ảnh, cạnh 100–10000 px. Backend tự thu nhỏ cạnh dài về tối đa 2048 px,
+xoay đúng EXIF, ghép nền trắng cho ảnh trong suốt, loại metadata và chuẩn hóa PNG tối đa 2 MB.
+Ảnh nhiều chi tiết có thể được thu nhỏ thêm, đến cạnh dài 768 px; ảnh quá dài/hẹp cần cắt vùng QR.
+Giới hạn request chỉ riêng endpoint PUT cấu hình QR là 15 MB để chứa base64; các endpoint khác giữ 64 KB.
+File không giải mã được, quá lớn hoặc quá nhỏ có thông báo riêng. Upload lỗi không thay QR đang lưu.
 
 Một hóa đơn chỉ có một thông báo đang chờ. Giữ nguyên request key và nội dung khi thử lại sau lỗi mạng.
 Backend khóa hóa đơn khi tạo, hủy, xác nhận hoặc ghi phiếu thu; xác nhận lại không tạo phiếu thu thứ hai.
