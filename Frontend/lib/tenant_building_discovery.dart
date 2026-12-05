@@ -11,6 +11,16 @@ String discoveryBuildingKey(Room r) => r.buildingId.isNotEmpty
 class BuildingListing {
   final String key, name, address, district;
   final List<Room> rooms;
+  late final int minPrice = rooms.fold(
+    rooms.first.price,
+    (v, r) => v < r.price ? v : r.price,
+  );
+  late final int maxArea = rooms.fold(
+    rooms.first.area,
+    (v, r) => v > r.area ? v : r.area,
+  );
+  late final double rating = _rating();
+  late final String searchText = normalize('$name $address $district');
   BuildingListing(this.key, this.rooms)
     : name = rooms.first.buildingName.isNotEmpty
           ? rooms.first.buildingName
@@ -21,11 +31,7 @@ class BuildingListing {
       district = rooms.first.buildingDistrict.isNotEmpty
           ? rooms.first.buildingDistrict
           : rooms.first.district;
-  int get minPrice =>
-      rooms.fold(rooms.first.price, (v, r) => v < r.price ? v : r.price);
-  int get maxArea =>
-      rooms.fold(rooms.first.area, (v, r) => v > r.area ? v : r.area);
-  double get rating {
+  double _rating() {
     final count = rooms.fold(0, (n, r) => n + r.reviewCount);
     return count == 0
         ? 0
@@ -33,8 +39,7 @@ class BuildingListing {
   }
 
   bool get demo => rooms.every((r) => r.demo || r.sample);
-  bool matches(String query) =>
-      normalize('$name $address $district').contains(normalize(query.trim()));
+  bool matches(String query) => searchText.contains(normalize(query.trim()));
 }
 
 List<BuildingListing> discoverBuildings(
@@ -60,9 +65,10 @@ List<BuildingListing> discoverBuildings(
     }
     groups.putIfAbsent(discoveryBuildingKey(room), () => []).add(room);
   }
+  final needle = normalize(query.trim());
   return groups.entries
       .map((e) => BuildingListing(e.key, e.value))
-      .where((b) => b.matches(query))
+      .where((b) => b.searchText.contains(needle))
       .toList();
 }
 
@@ -76,98 +82,143 @@ class BuildingDiscoveryCard extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 20),
+    margin: const EdgeInsets.only(bottom: 14),
     clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: onOpen,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: 135,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    RoomIllustration(
-                      variant:
-                          building.key.codeUnits.fold<int>(0, (a, b) => a + b) %
-                          3,
-                    ),
-                    Positioned(
-                      left: 12,
-                      top: 12,
-                      child: Chip(
-                        avatar: const Icon(Icons.apartment_rounded, size: 18),
-                        label: Text('${building.rooms.length} phòng trống'),
+    child: InkWell(
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  label: 'Hình minh họa, không phải ảnh chụp tòa nhà',
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 86,
+                      height: 102,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RoomIllustration(
+                            variant:
+                                building.key.codeUnits.fold<int>(
+                                  0,
+                                  (a, b) => a + b,
+                                ) %
+                                3,
+                          ),
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 3),
+                              color: const Color(0xFFECF1E7),
+                              child: Text(
+                                building.demo ? 'DEMO' : 'Minh họa',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const Positioned(
-                      right: 10,
-                      bottom: 8,
-                      child: Text(
-                        'Hình minh họa',
-                        style: TextStyle(fontSize: 11),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      building.name,
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(building.address),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${building.district} · Phòng đến ${building.maxArea} m²',
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Từ ${invoiceMoney(building.minPrice)} / tháng',
-                      style: const TextStyle(
-                        color: forest,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (building.demo)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Dữ liệu minh họa / demo',
-                          style: TextStyle(fontSize: 12),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        building.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 6),
+                      Text(
+                        building.address,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF60736B),
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${building.district} · đến ${building.maxArea} m²',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF60736B),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onOpen,
-              icon: const Icon(Icons.meeting_room_outlined),
-              label: const Text('Xem phòng trong tòa'),
+              ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(
+              'Từ ${invoiceMoney(building.minPrice)} / tháng',
+              style: const TextStyle(
+                color: forest,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final status = Text(
+                  '${building.rooms.length} phòng trống',
+                  style: const TextStyle(
+                    color: forest,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                );
+                final action = TextButton.icon(
+                  onPressed: onOpen,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  label: const Text('Xem phòng trong tòa'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: const TextStyle(fontSize: 12),
+                  ),
+                );
+                if (constraints.maxWidth < 300 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [status, action],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: status),
+                    action,
+                  ],
+                );
+              },
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

@@ -6,7 +6,13 @@ export function createBuildingUI(ui) {
   const buildings = () => state.data.buildings || [];
   const rooms = () => state.data.rooms || [];
   const building = id => buildings().find(b => b.id === id);
-  const active = r => (state.data.leases || []).some(l => l.room_id === r.id && l.status === 'active');
+  let indexedLeases, activeRoomIds = new Set();
+  const roomOrder = new Intl.Collator('vi', {numeric: true});
+  const active = r => {
+    const leases = state.data.leases;
+    if (leases !== indexedLeases) { indexedLeases = leases; activeRoomIds = new Set((leases || []).filter(l => l.status === 'active').map(l => l.room_id)); }
+    return activeRoomIds.has(r.id);
+  };
   const roomState = r => active(r) ? 'occupied' : r.available ? 'vacant' : 'unavailable';
   const labels = {vacant: 'Phòng trống', occupied: 'Đang thuê / giữ chỗ', unavailable: 'Tạm ngừng nhận khách'};
   function locationFields(room = {}) {
@@ -38,12 +44,14 @@ export function createBuildingUI(ui) {
       const inBuilding = rooms().filter(r => r.buildingId === b.id);
       const filtered = inBuilding.filter(r => !availability || roomState(r) === availability);
       html += `<section class="panel building-detail"><div class="panel-head"><div><h2>${e(b.name)} ${b.demo ? '<span class="demo-mark">DEMO</span>' : ''}</h2><p class="muted">${e(b.address)} · ${b.floors} tầng</p></div><div class="table-actions">${button('building-list', 'Tất cả tòa nhà', {cls: 'sm'})}${button('building-edit', 'Sửa tòa nhà', {id: b.id, cls: 'sm'})}${button('building-delete', 'Xóa tòa', {id: b.id, cls: 'danger sm'})}</div></div><div class="building-toolbar"><div><b>${b.vacant_rooms}/${b.total_rooms} phòng trống</b><p class="small muted">${b.occupied_rooms} đang thuê / giữ chỗ · ${b.unavailable_rooms} tạm ngừng</p></div><div class="table-actions">${button('building-add-room', 'Thêm phòng trong tòa', {id: b.id, cls: 'primary', symbol: 'plus'})}${button('building-assign', 'Gắn phòng đã có', {id: b.id})}</div></div>${b.notes ? `<p class="building-notes">${e(b.notes)}</p>` : ''}<div class="building-filter"><label>Tình trạng phòng<select id="building-availability" class="filter-select">${[['', 'Tất cả phòng'], ...Object.entries(labels)].map(([v, l]) => `<option value="${v}" ${v === availability ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="small muted">Phòng trống có thể đang chờ duyệt tin. Chỉ tin đã duyệt được hiển thị cho người tìm trọ.</span></div>`;
-      html += filtered.length ? [...new Set(filtered.map(r => r.floor))].sort((a, b) => a - b).map(floor => `<section class="building-floor"><h3>Tầng ${floor}<span>${filtered.filter(r => r.floor === floor).length} phòng</span></h3><div class="building-room-grid">${filtered.filter(r => r.floor === floor).sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, 'vi', {numeric: true})).map(roomCard).join('')}</div></section>`).join('') : empty(inBuilding.length ? 'Không có phòng theo bộ lọc này' : 'Tòa nhà chưa có phòng', inBuilding.length ? 'Chọn trạng thái khác để xem các phòng.' : 'Thêm phòng mới hoặc gắn phòng đã có vào tòa nhà.');
+      const floors = new Map();
+      for (const room of filtered) { if (!floors.has(room.floor)) floors.set(room.floor, []); floors.get(room.floor).push(room); }
+      html += filtered.length ? [...floors].sort(([a], [b]) => a - b).map(([floor, group]) => `<section class="building-floor"><h3>Tầng ${floor}<span>${group.length} phòng</span></h3><div class="building-room-grid">${group.sort((a, b) => roomOrder.compare(a.roomNumber, b.roomNumber)).map(roomCard).join('')}</div></section>`).join('') : empty(inBuilding.length ? 'Không có phòng theo bộ lọc này' : 'Tòa nhà chưa có phòng', inBuilding.length ? 'Chọn trạng thái khác để xem các phòng.' : 'Thêm phòng mới hoặc gắn phòng đã có vào tòa nhà.');
       return html + '</section>';
     }
     html += `<div class="building-search"><label for="building-search">Tìm tòa nhà</label><input id="building-search" class="filter-select" type="search" value="${e(query)}" placeholder="Tên tòa, địa chỉ, khu vực…"></div>`;
-    if (!found.length) return html + empty(all.length ? 'Không tìm thấy tòa nhà' : 'Bắt đầu với tòa nhà đầu tiên', all.length ? 'Thử tên hoặc địa chỉ khác.' : 'Thêm tòa nhà, sau đó tạo phòng hoặc gắn các phòng đang có.');
-    return html + `<div class="building-grid">${found.map(b => `<article class="panel building-card"><div class="building-card-icon">${ui.icon('building')}</div><h2>${e(b.name)}</h2><p>${e(b.address)}</p><p class="small muted">${e(b.district)} · ${b.floors} tầng${b.demo ? ' · DEMO' : ''}</p><div class="building-counts"><strong>${b.vacant_rooms}<small>Phòng trống</small></strong><span>${b.total_rooms}<small>Tổng số phòng</small></span></div><div class="table-actions">${button('building-open', 'Xem phòng', {id: b.id, cls: 'primary'})}${button('building-open-vacant', 'Xem phòng trống', {id: b.id, cls: 'soft'})}</div></article>`).join('')}</div>`;
+    if (!found.length) return html + `<div id="building-results">${empty(all.length ? 'Không tìm thấy tòa nhà' : 'Bắt đầu với tòa nhà đầu tiên', all.length ? 'Thử tên hoặc địa chỉ khác.' : 'Thêm tòa nhà, sau đó tạo phòng hoặc gắn các phòng đang có.')}</div>`;
+    return html + `<div id="building-results" class="building-grid">${found.map(b => `<article class="panel building-card"><div class="building-card-icon">${ui.icon('building')}</div><h2>${e(b.name)}</h2><p>${e(b.address)}</p><p class="small muted">${e(b.district)} · ${b.floors} tầng${b.demo ? ' · DEMO' : ''}</p><div class="building-counts"><strong>${b.vacant_rooms}<small>Phòng trống</small></strong><span>${b.total_rooms}<small>Tổng số phòng</small></span></div><div class="table-actions">${button('building-open', 'Xem phòng', {id: b.id, cls: 'primary'})}${button('building-open-vacant', 'Xem phòng trống', {id: b.id, cls: 'soft'})}</div></article>`).join('')}</div>`;
   }
   async function action(name, id) {
     if (!name.startsWith('building-') || state.user?.role !== 'landlord') return false;
@@ -78,7 +86,7 @@ export function createBuildingUI(ui) {
     return true;
   }
   function input(event) {
-    if (event.target.id === 'building-search') { query = event.target.value; if (!event.isComposing) renderContent(); }
+    if (event.target.id === 'building-search') { query = event.target.value; ui.scheduleSearch(event); }
     if (event.target.id === 'building-availability') { availability = event.target.value; renderContent(); }
     if (event.target.name === 'buildingId') {
       const form = event.target.closest('form');

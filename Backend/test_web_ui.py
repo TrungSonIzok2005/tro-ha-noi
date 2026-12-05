@@ -615,6 +615,96 @@ class WebUiTests(unittest.TestCase):
         expect(p.get_by_role('heading', name='Không có quyền truy cập')).to_be_visible()
 
 
+    def test_13_search_keeps_input_and_composition_and_small_layout(self):
+        from playwright.sync_api import expect
+        self.login()
+        p = self.page
+        self.navigate('Phòng trọ của tôi')
+        search = p.get_by_role('searchbox')
+        original = search.element_handle()
+        original.evaluate("""el => {
+            el.focus();
+            el.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
+            el.value = 'Cầ';
+            el.dispatchEvent(new InputEvent('input', {bubbles:true, isComposing:true}));
+        }""")
+        p.wait_for_timeout(220)
+        self.assertTrue(original.evaluate('(el) => el.isConnected'))
+        original.evaluate("""el => {
+            el.value = 'Cầu Giấy';
+            el.dispatchEvent(new CompositionEvent('compositionend', {bubbles:true}));
+        }""")
+        expect(p.locator('tbody')).to_contain_text('Cầu Giấy')
+        self.assertTrue(original.evaluate('(el) => el.isConnected && document.activeElement === el'))
+        search.fill('không có kết quả kiểm thử')
+        expect(p.get_by_text('Chưa có phòng phù hợp', exact=True)).to_be_visible()
+        search.fill('')
+        expect(p.locator('tbody tr')).not_to_have_count(0)
+        self.assertTrue(original.evaluate('(el) => el.isConnected'))
+        p.set_viewport_size({'width': 1366, 'height': 650})
+        p.get_by_role('link', name='Tài khoản của tôi', exact=True).scroll_into_view_if_needed()
+        expect(p.get_by_role('link', name='Tài khoản của tôi', exact=True)).to_be_in_viewport()
+        p.screenshot(path=str(self.screenshots / 'refined-rooms-laptop.png'), full_page=True)
+        p.emulate_media(reduced_motion='reduce')
+        p.set_viewport_size({'width': 320, 'height': 720})
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 321)
+        p.screenshot(path=str(self.screenshots / 'refined-rooms-320.png'), full_page=True)
+        p.set_viewport_size({'width': 1440, 'height': 900})
+        # This test must also work alone, before the building CRUD test runs.
+        token = p.evaluate("sessionStorage.getItem('tro-hanoi:web-token')")
+        created = p.request.post(self.url + '/landlord/buildings',
+            headers={'Authorization': 'Bearer ' + token}, data={
+                'name': 'QA Tòa nhà tìm kiếm', 'address': 'Địa chỉ kiểm thử tại Cầu Giấy, Hà Nội',
+                'district': 'Cầu Giấy', 'floors': 3, 'notes': '',
+            })
+        self.assertTrue(created.ok)
+        self.navigate('Tòa nhà & phòng')
+        p.get_by_role('button', name='Làm mới', exact=True).click()
+        expect(p.locator('.refresh-bar')).to_have_count(0)
+        building_search = p.get_by_role('searchbox')
+        original = building_search.element_handle()
+        building_search.fill('không có tòa nhà kiểm thử')
+        expect(p.get_by_text('Không tìm thấy tòa nhà', exact=True)).to_be_visible()
+        building_search.fill('')
+        expect(p.locator('.building-card')).not_to_have_count(0)
+        self.assertTrue(original.evaluate('(el) => el.isConnected && document.activeElement === el'))
+        p.screenshot(path=str(self.screenshots / 'refined-buildings.png'), full_page=True)
+
+    def test_14_large_list_throttled_cpu_keeps_dom_bounded(self):
+        from playwright.sync_api import expect
+        import json
+        self.login()
+        p = self.page
+        token = p.evaluate("sessionStorage.getItem('tro-hanoi:web-token')")
+        source = p.request.get(self.url + '/rooms?scope=mine', headers={'Authorization': 'Bearer ' + token}).json()[0]
+        records = [{**source, 'id': 'qa-perf-' + str(n), 'title': f'Phòng hiệu năng {n:04d}'} for n in range(2000)]
+        p.route('**/rooms?scope=mine', lambda route: route.fulfill(json=records))
+        self.navigate('Phòng trọ của tôi')
+        p.get_by_role('button', name='Làm mới', exact=True).click()
+        expect(p.locator('.pagination')).to_contain_text('2000')
+        expect(p.locator('tbody tr')).to_have_count(8)
+        requests = []
+        p.on('request', lambda request: requests.append(request.url) if '/rooms?' in request.url else None)
+        cdp = self.context.new_cdp_session(p)
+        cdp.send('Emulation.setCPUThrottlingRate', {'rate': 6})
+        search = p.get_by_role('searchbox')
+        original = search.element_handle()
+        start = p.evaluate('performance.now()')
+        search.fill('hiệu năng 1999')
+        expect(p.locator('tbody tr')).to_have_count(1)
+        expect(p.locator('tbody')).to_contain_text('1999')
+        elapsed = round(p.evaluate('performance.now()') - start)
+        self.assertTrue(original.evaluate('(el) => el.isConnected'))
+        self.assertLess(p.locator('*').count(), 1500)
+        self.assertEqual(requests, [])
+        (self.screenshots / 'refined-performance.json').write_text(json.dumps({
+            'rooms': 2000, 'cpu_throttle': 6, 'search_to_result_ms': elapsed,
+            'dom_nodes': p.locator('*').count(), 'rows_after_filter': p.locator('tbody tr').count(),
+            'room_requests_during_typing': len(requests),
+            'note': 'Synthetic browser test; not a guarantee for every physical device.'
+        }, indent=2), encoding='utf-8')
+        cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+
     def test_12_community_review_notifications_and_appeal(self):
         from playwright.sync_api import expect
         # Public evidence is synthetic and only exists in this generated test DB.

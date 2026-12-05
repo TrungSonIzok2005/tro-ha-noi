@@ -11,7 +11,7 @@ class RoomArt extends StatelessWidget {
   const RoomArt({super.key, required this.room});
   @override
   Widget build(BuildContext context) => Container(
-    height: 190,
+    height: 145,
     decoration: BoxDecoration(
       gradient: LinearGradient(
         colors: room.price < 3000000
@@ -77,13 +77,12 @@ class RoomCard extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 22),
-    elevation: 1,
-    shadowColor: const Color(0x181A4935),
+    margin: const EdgeInsets.only(bottom: 14),
+    elevation: 0,
     color: Colors.white,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(18),
       side: const BorderSide(color: Color(0xFFE6E9E1)),
     ),
     child: Column(

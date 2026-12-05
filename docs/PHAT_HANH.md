@@ -318,3 +318,41 @@ thật; cần thử gõ trực tiếp với bàn phím đang gặp lỗi sau khi
 Tham khảo: [gợi ý ngôn ngữ bàn phím Flutter](https://api.flutter.dev/flutter/material/TextField/hintLocales.html),
 [thiết lập Gboard](https://support.google.com/gboard/answer/6380730?hl=vi),
 [UniKey dành cho Windows](https://www.unikey.org/en/).
+
+Đã xác nhận trường hợp UniKey → LDPlayer trên máy phát triển: bật **Luôn sử dụng
+clipboard cho Unicode**, khởi động lại UniKey rồi xóa từ cũ và gõ lại đã hết lỗi.
+Thiết lập này thuộc UniKey trên Windows, không nằm trong APK. LDPlayer hiện tại
+tự giữ Player Input Method, nên việc cài Gboard không đủ để chuyển bàn phím.
+
+## Giao diện và hiệu năng 1.1.0+11
+
+- App: thẻ tòa nhà gọn, giá và phòng trống nổi bật, nút tư vấn thẳng với vùng nội dung
+  trên màn hình rộng; theme dùng chung ở các vai trò. Hình minh họa được tách vùng vẽ.
+- Danh sách phòng/tòa nhà có cache theo dữ liệu và bộ lọc. Đổi dữ liệu, tiêu chí lọc
+  hoặc sắp xếp sẽ tính lại. Lịch hẹn, tài khoản, đánh giá và báo cáo dựng từng mục
+  khi cuộn, thay cho một cột chứa toàn bộ bản ghi.
+- Web: menu xanh đậm có cuộn trên màn hình thấp, bảng và thẻ gọn hơn, bỏ blur nền
+  hộp thoại, không tải font/ảnh ngoài hoặc framework giao diện mới. Tôn trọng
+  `prefers-reduced-motion`; bảng rộng có hướng dẫn vuốt trên điện thoại.
+- Tìm kiếm web chờ 160 ms sau lần nhập cuối, giữ nguyên phần tử input và chỉ thay
+  kết quả; không dựng lại ô đang ghép dấu. Dùng lại bộ định dạng tiền/ngày, cache
+  nội dung tìm kiếm, nhóm phòng theo tầng một lần và tra lượt thuê qua tập ID.
+
+Kiểm chứng trên môi trường phát triển:
+
+- 14 luồng trình duyệt với database thử riêng; màn hình 320 px, laptop 1366×650,
+  desktop 1440 px và chế độ giảm chuyển động. Không nới CSP hoặc quyền theo vai trò.
+- Dữ liệu giả lập 2.000 phòng, CPU Chrome chậm 6 lần: từ lúc điền tìm kiếm đến
+  kết quả khoảng **0,4–0,5 giây** trong các lần chạy (gồm debounce và thao tác kiểm thử),
+  8 dòng mỗi trang, còn 1 dòng sau lọc, dưới 250 phần tử DOM, không gọi lại API
+  phòng trong lúc gõ. Thời gian thực tế dao động theo máy và tải hệ thống.
+  Kết quả thô: `Frontend/build/web-qa/refined-performance.json` (không đưa lên Git).
+- 32 kiểm thử Flutter: thử thẻ ở 320/390/760 px, cỡ chữ 100% và 160%; 1.000 lịch hẹn vẫn
+  dựng dưới 12 thẻ trong phép thử cuộn và chỉ tải lịch hẹn một lần. Giữ kiểm thử IME.
+- LDPlayer: cài đè bản debug để giữ phiên; xem giao diện ngang 1600×900 và mô phỏng
+  màn hình dọc, cuộn danh sách, không ghi nhận lỗi Flutter/overflow trong lần kiểm tra.
+
+APK chia sẻ vẫn là bản release phổ quát, Android 7.0+ (API 24), ARM 32/64-bit và
+x86_64, cùng khóa ký cũ. Chưa đo FPS/RAM trên điện thoại cấu hình thấp thật, vì vậy
+các phép thử trên không bảo đảm mượt trên mọi thiết bị. Thời gian thức dậy Render Free
+và tốc độ mạng vẫn ảnh hưởng tải dữ liệu; không đánh đồng với tốc độ vẽ giao diện.

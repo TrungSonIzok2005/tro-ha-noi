@@ -13,10 +13,14 @@ export const DISTRICTS = ['Ba Đình', 'Hoàn Kiếm', 'Tây Hồ', 'Long Biên'
 export const AMENITIES = ['Điều hòa', 'Nóng lạnh', 'Nội thất', 'Chỗ để xe', 'Ban công', 'Giờ tự do'];
 export function escapeHtml(value = '') { return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 export function normalize(value = '') { return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
-export function money(value) { return new Intl.NumberFormat('vi-VN').format(value || 0) + ' ₫'; }
-export function dateTime(value) { const d = new Date(value); return Number.isNaN(d.valueOf()) ? 'Chưa cập nhật' : d.toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}); }
+const moneyFormat = new Intl.NumberFormat('vi-VN');
+const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+const vietnamDateFormat = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'});
+const searchCache = new WeakMap();
+export function money(value) { return moneyFormat.format(value || 0) + ' ₫'; }
+export function dateTime(value) { const d = new Date(value); return Number.isNaN(d.valueOf()) ? 'Chưa cập nhật' : dateTimeFormat.format(d); }
 export function dateOnly(value) { return value ? String(value).slice(0, 10).split('-').reverse().join('/') : '—'; }
-export function todayVN() { const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(new Date()); const get = key => parts.find(p => p.type === key).value; return `${get('year')}-${get('month')}-${get('day')}`; }
+export function todayVN() { const parts = vietnamDateFormat.formatToParts(new Date()); const get = key => parts.find(p => p.type === key).value; return `${get('year')}-${get('month')}-${get('day')}`; }
 export function canAccess(role, page) { return !!NAV[role]?.some(([id]) => id === page); }
 export function bookingActions(role, status) {
   if (role !== 'landlord') return [];
@@ -24,7 +28,13 @@ export function bookingActions(role, status) {
 }
 export function filterRows(rows, {query = '', status = '', district = '', available = '', role = ''} = {}) {
   const q = normalize(query.trim());
-  return rows.filter(row => (!q || normalize([row.title, row.name, row.email, row.address, row.district, row.comment, row.reason, row.phone].filter(Boolean).join(' ')).includes(q))
+  const text = row => {
+    const source = [row.title, row.name, row.email, row.address, row.district, row.comment, row.reason, row.phone].filter(Boolean).join(' ');
+    let entry = searchCache.get(row);
+    if (!entry || entry.source !== source) { entry = {source, text: normalize(source)}; searchCache.set(row, entry); }
+    return entry.text;
+  };
+  return rows.filter(row => (!q || text(row).includes(q))
     && (!status || (status === 'visible' ? !row.hidden : status === 'review-hidden' ? !!row.hidden : status === 'blocked' ? !!row.blocked : status === 'active' ? !row.blocked : row.status === status))
     && (!district || row.district === district) && (!available || String(!!row.available) === available) && (!role || row.role === role));
 }

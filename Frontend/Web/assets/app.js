@@ -53,7 +53,7 @@ const thumb = (index = 0) => `<span class="room-thumb variant-${index % 3}" aria
 const rentalUI = createRentalUI({state, button, badge, field, heading, empty, table, select, openDialog, api, mutate, renderContent, icon, toast});
 const qrUI = createQrPaymentUI({state, button, field, heading, empty, table, openDialog, api, mutate, renderContent});
 
-const buildingUI = createBuildingUI({state, button, field, heading, empty, openDialog, api, mutate, renderContent, roomEditor, icon});
+const buildingUI = createBuildingUI({state, button, field, heading, empty, openDialog, api, mutate, renderContent, roomEditor, icon, scheduleSearch});
 
 const communityUI = createCommunityUI({state, api, mutate, heading, button, field, table, empty, openDialog, renderContent});
 
@@ -188,6 +188,38 @@ function heading(title, subtitle, actions = '') {
 }
 function empty(title = 'Chưa có dữ liệu phù hợp', description = 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.', action = '') {
   return `<div class="empty"><div class="empty-icon">${icon('building')}</div><strong>${e(title)}</strong><p>${e(description)}</p>${action}</div>`;
+}
+function scheduleSearch(event) {
+  clearTimeout(searchTimer);
+  if (event?.isComposing) return;
+  const page = state.page;
+  searchTimer = setTimeout(() => {
+    if (!state.user || state.page !== page) return;
+    // Keep the actual input element attached. Recreating it interrupts some
+    // IMEs and needlessly rebuilds headings, filters and dashboard metrics.
+    const current = $('#content');
+    const template = document.createElement('template');
+    template.innerHTML = page === 'buildings' ? buildingUI.renderPage()
+      : ['leases', 'invoices'].includes(page) ? rentalUI.renderPage() : listPage();
+    if (page === 'buildings') {
+      const oldResults = current?.querySelector('#building-results');
+      const newResults = template.content.querySelector('#building-results');
+      if (oldResults && newResults) { oldResults.replaceWith(newResults); return; }
+    } else {
+      const oldBar = current?.querySelector('.filterbar');
+      const newBar = template.content.querySelector('.filterbar');
+      if (oldBar && newBar) {
+        for (const node of [...oldBar.parentElement.childNodes]) if (node !== oldBar) node.remove();
+        for (const node of [...newBar.parentElement.childNodes]) if (node !== newBar) oldBar.parentElement.append(node);
+        const clear = oldBar.querySelector('[data-action="clear-filters"]');
+        const nextClear = newBar.querySelector('[data-action="clear-filters"]');
+        if (!clear && nextClear) oldBar.append(nextClear);
+        else if (clear && !nextClear) clear.remove();
+        return;
+      }
+    }
+    renderContent();
+  }, 160);
 }
 function renderContent() {
   const content = $('#content');
@@ -405,7 +437,12 @@ document.addEventListener('input', event => {
   buildingUI.input(event);
   rentalUI.input(event);
   if (event.target.id === 'rental-period') { state.period = event.target.value; state.pageNumber = 1; renderContent(); return; }
-  if (event.target.id === 'search-filter') { state.query = event.target.value; state.pageNumber = 1; clearTimeout(searchTimer); if (!event.isComposing) searchTimer = setTimeout(renderContent, 140); }
+  if (event.target.id === 'search-filter') { state.query = event.target.value; state.pageNumber = 1; scheduleSearch(event); }
+});
+document.addEventListener('compositionstart', () => clearTimeout(searchTimer));
+document.addEventListener('compositionend', event => {
+  if (event.target.id === 'search-filter') { state.query = event.target.value; state.pageNumber = 1; scheduleSearch(); }
+  if (event.target.id === 'building-search') buildingUI.input(event);
 });
 document.addEventListener('change', event => {
   communityUI.input(event);

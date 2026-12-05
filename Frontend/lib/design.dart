@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 const ink = Color(0xFF203B34);
 const forest = Color(0xFF176B51);
-const paper = Color(0xFFF7F6F2);
+const paper = Color(0xFFF6F7F3);
 
 ThemeData appTheme() {
   final base = ThemeData(
@@ -10,7 +10,7 @@ ThemeData appTheme() {
     colorScheme: ColorScheme.fromSeed(seedColor: forest, surface: Colors.white),
   );
   final outline = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(14),
     borderSide: const BorderSide(color: Color(0xFFE4E8E1)),
   );
   return base.copyWith(
@@ -31,7 +31,7 @@ ThemeData appTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: outline,
       enabledBorder: outline,
       focusedBorder: outline.copyWith(
@@ -82,7 +82,7 @@ ThemeData appTheme() {
       backgroundColor: Colors.white,
       indicatorColor: const Color(0xFFDCEDE2),
       elevation: 0,
-      height: 76,
+      height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontSize: 11,
@@ -98,7 +98,7 @@ ThemeData appTheme() {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: forest,
       foregroundColor: Colors.white,
-      elevation: 3,
+      elevation: 1,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -265,11 +265,11 @@ class WorkspaceIntro extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 18),
-    padding: const EdgeInsets.all(18),
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: const Color(0xFFE8EEE6),
-      borderRadius: BorderRadius.circular(22),
+      color: ink,
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,10 +277,10 @@ class WorkspaceIntro extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFF36594B),
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: forest, size: 25),
+          child: Icon(icon, color: const Color(0xFFCEE7BA), size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -291,7 +291,8 @@ class WorkspaceIntro extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 19,
+                  fontSize: 18,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 5),
@@ -300,7 +301,7 @@ class WorkspaceIntro extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   height: 1.5,
-                  color: Color(0xFF586D62),
+                  color: Color(0xFFD1DFD5),
                 ),
               ),
             ],
@@ -316,9 +317,12 @@ class RoomIllustration extends StatelessWidget {
   final int variant;
   const RoomIllustration({super.key, this.variant = 0});
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _InteriorPainter(variant),
-    child: const SizedBox.expand(),
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      isComplex: true,
+      painter: _InteriorPainter(variant),
+      child: const SizedBox.expand(),
+    ),
   );
 }
 
