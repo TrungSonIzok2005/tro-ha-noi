@@ -1,7 +1,7 @@
 name: tro_hanoi
 description: Ung dung tim kiem va quan ly phong tro Ha Noi.
 publish_to: none
-version: 1.0.4+5
+version: 1.0.5+6
 environment:
   sdk: '>=3.9.0 <4.0.0'
   flutter: '>=3.35.0'

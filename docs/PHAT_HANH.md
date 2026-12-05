@@ -98,7 +98,7 @@ cd Frontend
 ```
 
 APK gốc: `Frontend/build/app/outputs/flutter-apk/app-release.apk`.
-Bản đặt tên để chia sẻ: `PhatHanh/Tro-Ha-Noi-1.0.4.apk`, phiên bản 1.0.4+5.
+Bản đặt tên để chia sẻ: `PhatHanh/Tro-Ha-Noi-1.0.5.apk`, phiên bản 1.0.5+6.
 Hỗ trợ Android 7.0 trở lên, có armv7, arm64 và x86_64; cần Internet để sử dụng.
 Chỉ gửi file `.apk`, không gửi khóa ký, file mật khẩu hoặc cấu hình database.
 Bản release dùng chữ ký khác bản debug đã cài trên LDPlayer, nên không cài đè trực tiếp lên bản debug.
@@ -239,7 +239,7 @@ Mật khẩu cloud được tạo ngẫu nhiên, khác mật khẩu demo local; 
 `Database/data/cloud-demo-accounts.json` trên máy phát triển, không đưa lên GitHub.
 Không có QR ngân hàng thật trong bộ demo. Dữ liệu local vẫn giữ nguyên.
 
-APK Android thử nghiệm phiên bản 1.0.4+5 trên LDPlayer dùng API HTTPS trên thiết bị.
+APK Android thử nghiệm phiên bản 1.0.5+6 trên LDPlayer dùng API HTTPS trên thiết bị.
 Credit cuối web áp dụng cho trang đăng nhập và hai khu vực quản lý. App có nút thông tin ở góc trên
 bên phải màn hình đăng nhập và thẻ Đội ngũ phát triển ở trang Cá nhân, dùng chung nội dung trong
 `Frontend/lib/development_credits.dart`.

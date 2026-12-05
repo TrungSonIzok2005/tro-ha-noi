@@ -5,6 +5,19 @@ Mã Flutter dùng chung cho Android và iOS.
 Web quản lý nằm tại [Web/](Web/README.md), phục vụ bởi Backend ở `/web/`.
 Web hoạt động độc lập với lệnh `flutter run` và dùng chung dữ liệu với app.
 
+## Tòa nhà trên app (1.0.5)
+
+Tài khoản chủ trọ có tab **Tòa nhà**: tạo/sửa/xóa tòa trống, xem sơ đồ theo tầng,
+lọc phòng trống/đang thuê/tạm ngừng, thêm phòng mới hoặc gắn phòng đã có.
+Nút **Vị trí** trên phòng cho phép chuyển tòa/tầng/số phòng hoặc gỡ khỏi tòa.
+Màn hình đăng/sửa tin cũng cho chọn tòa và vị trí; chi tiết phòng hiển thị tên tòa, số phòng và tầng.
+Sửa vị trí giữ lịch sử thuê và hóa đơn. Nội dung tin mới/sửa vẫn chờ quản trị duyệt.
+Tab chỉ dành cho chủ trọ, không xuất hiện với người thuê hoặc admin.
+
+Mã ở `lib/landlord_buildings.dart`. Chỉ tải dữ liệu khi mở tab; giữ dữ liệu trong phiên,
+có kéo xuống hoặc nút tải lại và làm mới khi quay lại sau 30 giây. Thay đổi dùng chung API với web.
+Các tài khoản demo chủ Minh/chủ Lan có sẵn tòa nhà và phòng; mật khẩu cloud được lưu riêng trên máy.
+
 Người thuê có tab **Hóa đơn**: xem tổng, chi tiết điện nước/phí, đã thu/còn nợ và lịch sử thu tiền.
 Chủ trọ liên kết email tài khoản trong chi tiết lượt thuê trên web; người thuê không tự xác nhận đã thanh toán.
 Mã giao diện nằm ở `lib/tenant_invoices.dart`, API chỉ đọc tại `/tenant/invoices`.

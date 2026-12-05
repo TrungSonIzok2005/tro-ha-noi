@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'design.dart';
+import 'api.dart';
 
 const green = Color(0xFF176B51);
 
@@ -225,7 +226,14 @@ class RoomCard extends StatelessWidget {
 
 class RoomEditor extends StatefulWidget {
   final Room? room;
-  const RoomEditor({super.key, this.room});
+  final List<Json> buildings;
+  final Json? initialBuilding;
+  const RoomEditor({
+    super.key,
+    this.room,
+    this.buildings = const [],
+    this.initialBuilding,
+  });
   @override
   State<RoomEditor> createState() => _RoomEditorState();
 }
@@ -241,24 +249,44 @@ class _RoomEditorState extends State<RoomEditor> {
   late String district;
   late Set<String> features;
   late bool available;
+  late String buildingId;
+  late final TextEditingController roomNumber, floor;
   @override
   void initState() {
     super.initState();
     final r = widget.room;
     title = TextEditingController(text: r?.title);
-    address = TextEditingController(text: r?.address);
+    address = TextEditingController(
+      text: r?.address ?? widget.initialBuilding?['address'] as String?,
+    );
     price = TextEditingController(text: r?.price.toString());
     area = TextEditingController(text: r?.area.toString());
     phone = TextEditingController(text: r?.phone);
     description = TextEditingController(text: r?.description);
-    district = r?.district ?? districts.first;
+    district =
+        r?.district ??
+        widget.initialBuilding?['district'] as String? ??
+        districts.first;
     features = {...?r?.features};
     available = r?.available ?? true;
+    buildingId =
+        r?.buildingId ?? widget.initialBuilding?['id'] as String? ?? '';
+    roomNumber = TextEditingController(text: r?.roomNumber ?? '');
+    floor = TextEditingController(text: '${r?.floor ?? 1}');
   }
 
   @override
   void dispose() {
-    for (final c in [title, address, price, area, phone, description]) {
+    for (final c in [
+      title,
+      address,
+      price,
+      area,
+      phone,
+      description,
+      roomNumber,
+      floor,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -302,6 +330,15 @@ class _RoomEditorState extends State<RoomEditor> {
         features: features.toList(),
         owned: true,
         available: available,
+        buildingId: buildingId,
+        buildingName:
+            widget.buildings
+                    .where((b) => b['id'] == buildingId)
+                    .firstOrNull?['name']
+                as String? ??
+            '',
+        roomNumber: buildingId.isEmpty ? '' : roomNumber.text.trim(),
+        floor: buildingId.isEmpty ? null : int.parse(floor.text.trim()),
       ),
     );
   }
@@ -326,6 +363,56 @@ class _RoomEditorState extends State<RoomEditor> {
               'Tin mới hoặc chỉnh sửa sẽ được gửi quản trị viên duyệt.',
             ),
             const SizedBox(height: 20),
+            if (widget.buildings.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                initialValue: buildingId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Tòa nhà'),
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('Chưa gắn tòa nhà'),
+                  ),
+                  ...widget.buildings.map(
+                    (b) => DropdownMenuItem(
+                      value: b['id'] as String,
+                      child: Text(
+                        b['name'] as String,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (v) => setState(() => buildingId = v ?? ''),
+              ),
+              const SizedBox(height: 14),
+              if (buildingId.isNotEmpty) ...[
+                field(
+                  'Số phòng',
+                  roomNumber,
+                  max: 20,
+                  validate: (v) =>
+                      (v?.trim().isEmpty ?? true) ? 'Nhập số phòng' : null,
+                ),
+                field(
+                  'Tầng',
+                  floor,
+                  number: true,
+                  max: 2,
+                  validate: (v) {
+                    final max =
+                        widget.buildings.firstWhere(
+                              (b) => b['id'] == buildingId,
+                            )['floors']
+                            as int;
+                    final n = int.tryParse(v?.trim() ?? '');
+                    return n == null || n < 1 || n > max
+                        ? 'Nhập tầng từ 1 đến $max'
+                        : null;
+                  },
+                ),
+              ],
+            ],
             field('Tiêu đề', title, max: 100),
             DropdownButtonFormField<String>(
               initialValue: district,

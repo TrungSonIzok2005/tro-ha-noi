@@ -14,7 +14,7 @@ Backend chạy trên Render, database TiDB Cloud Starter tương thích MySQL; c
 VS Code và Backend local. Gói Render Free có thời gian chờ khi thức dậy sau lúc không sử dụng.
 Tài khoản cloud có mật khẩu ngẫu nhiên riêng, lưu trong `Database/data/cloud-demo-accounts.json`
 trên máy phát triển (bị loại khỏi Git); mật khẩu demo local bên dưới không áp dụng cho cloud.
-APK thử nghiệm 1.0.4+5 trên LDPlayer dùng API online. APK release chia sẻ ở `PhatHanh/Tro-Ha-Noi-1.0.4.apk`.
+APK thử nghiệm 1.0.5+6 trên LDPlayer dùng API online, có tab Tòa nhà cho chủ trọ. APK release chia sẻ ở `PhatHanh/Tro-Ha-Noi-1.0.5.apk`.
 Credit Team Jutipier424 xuất hiện cuối web; trên app, xem nút thông tin ở góc màn hình đăng nhập hoặc mục Cá nhân.
 Xem [hướng dẫn triển khai](docs/PHAT_HANH.md) để build lại APK và cấu hình thiết bị khác.
 

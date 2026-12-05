@@ -8,6 +8,7 @@ import 'profile_screen.dart';
 import 'ui_helpers.dart';
 import 'design.dart';
 import 'tenant_invoices.dart';
+import 'landlord_buildings.dart';
 
 class HomeScreen extends StatefulWidget {
   final Session session;
@@ -27,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void>? reloadPending;
   Timer? searchDebounce;
   final invoicesKey = GlobalKey<TenantInvoicesScreenState>();
+  final buildingsKey = GlobalKey<LandlordBuildingsScreenState>();
   bool roomDataDirty = false;
   String? error, district;
   String query = '', sort = 'default', statusFilter = 'all';
@@ -34,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<String> get pages => s.role == 'admin'
       ? ['Tin đăng', 'Tài khoản', 'Đánh giá', 'Báo cáo', 'Cá nhân']
       : s.role == 'landlord'
-      ? ['Phòng của tôi', 'Lịch hẹn', 'Cá nhân']
+      ? ['Phòng của tôi', 'Tòa nhà', 'Lịch hẹn', 'Cá nhân']
       : ['Tìm phòng', 'Đã lưu', 'Lịch hẹn', 'Hóa đơn', 'Cá nhân'];
   String get page => pages[index];
   @override
@@ -115,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => busy = true);
     try {
       await action();
+      buildingsKey.currentState?.invalidate();
       await reload();
     } catch (e) {
       if (mounted) message(context, e);
@@ -124,9 +127,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> edit([Room? room]) async {
+    if (busy) return;
+    List<Json> buildings;
+    setState(() => busy = true);
+    try {
+      buildings = await s.api.list('/landlord/buildings');
+    } catch (e) {
+      if (mounted) message(context, e);
+      return;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+    if (!mounted) return;
     final result = await Navigator.push<Room>(
       context,
-      MaterialPageRoute(builder: (_) => RoomEditor(room: room)),
+      MaterialPageRoute(
+        builder: (_) => RoomEditor(room: room, buildings: buildings),
+      ),
     );
     if (result == null || !mounted) return;
     await act(() async {
@@ -765,6 +782,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final profile = page == 'Cá nhân';
     final isInvoices = page == 'Hóa đơn';
+    final isBuildings = page == 'Tòa nhà';
     final normalContent = profile
         ? ProfileScreen(session: s, reports: reports)
         : loading && !hasLoaded
@@ -883,6 +901,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? null
                 : (isInvoices
                       ? () => invoicesKey.currentState?.reload()
+                      : isBuildings
+                      ? () => buildingsKey.currentState?.reload()
                       : reload),
             tooltip: 'Tải lại dữ liệu',
             icon: const Icon(Icons.refresh),
@@ -905,6 +925,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   )
+                : s.role == 'landlord'
+                ? IndexedStack(
+                    index: isBuildings ? 1 : 0,
+                    children: [
+                      normalContent,
+                      LandlordBuildingsScreen(
+                        key: buildingsKey,
+                        session: s,
+                        active: isBuildings,
+                        onChanged: () => roomDataDirty = true,
+                      ),
+                    ],
+                  )
                 : normalContent,
           ),
         ),
@@ -918,7 +951,15 @@ class _HomeScreenState extends State<HomeScreen> {
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: busy ? null : (v) => setState(() => index = v),
+        onDestinationSelected: busy
+            ? null
+            : (v) {
+                setState(() => index = v);
+                if (v == 0 && roomDataDirty) {
+                  roomDataDirty = false;
+                  reload();
+                }
+              },
         destinations: pages
             .map(
               (p) => NavigationDestination(
@@ -927,6 +968,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Đã lưu' => Icons.favorite_border,
                   'Lịch hẹn' => Icons.calendar_month_outlined,
                   'Hóa đơn' => Icons.receipt_long_outlined,
+                  'Tòa nhà' => Icons.apartment_rounded,
                   'Cá nhân' => Icons.person_outline,
                   'Tài khoản' => Icons.people_outline,
                   'Đánh giá' => Icons.star_outline,

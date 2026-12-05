@@ -166,6 +166,13 @@ class _RoomDetailState extends State<RoomDetail> {
                     ),
                     const SizedBox(height: 12),
                     SelectableText(room.address),
+                    if (room.buildingName.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          '${room.buildingName} · Phòng ${room.roomNumber} · Tầng ${room.floor}',
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     Text(
                       '${room.area} m² • ${room.available ? 'Còn phòng' : 'Đã cho thuê'}',
