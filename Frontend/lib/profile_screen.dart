@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'ui_helpers.dart';
 import 'development_credits.dart';
+import 'community_screens.dart';
+import 'tenant_assistant.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Session session;
   final List<Json> reports;
+  final VoidCallback? onChanged;
   const ProfileScreen({
     super.key,
     required this.session,
     required this.reports,
+    this.onChanged,
   });
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -65,6 +69,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         Text(roleName(widget.session.role), textAlign: TextAlign.center),
         const SizedBox(height: 24),
+        ListTile(
+          leading: const Icon(Icons.notifications_outlined),
+          title: const Text('Thông báo & cộng đồng'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CommunityInboxScreen(session: widget.session),
+            ),
+          ),
+        ),
+        if (widget.session.role == 'admin')
+          ListTile(
+            leading: const Icon(Icons.shield_outlined),
+            title: const Text('An toàn cộng đồng'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminModerationScreen(session: widget.session),
+              ),
+            ),
+          ),
+        if (widget.session.role == 'tenant')
+          ListTile(
+            leading: const Icon(Icons.chat_bubble_outline),
+            title: const Text('Tư vấn tìm trọ'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TenantAssistantScreen(
+                  session: widget.session,
+                  onChanged: widget.onChanged,
+                ),
+              ),
+            ),
+          ),
         Form(
           key: form,
           child: Column(

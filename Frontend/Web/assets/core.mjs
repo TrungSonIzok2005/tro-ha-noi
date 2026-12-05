@@ -1,7 +1,7 @@
 export const ROLE_LABEL = {admin: 'Quản trị viên', landlord: 'Quản lý trọ', tenant: 'Người tìm trọ'};
 export const NAV = {
-  admin: [['overview', 'Tổng quan', 'dashboard'], ['rooms', 'Kiểm duyệt tin đăng', 'building'], ['users', 'Quản lý tài khoản', 'users'], ['reviews', 'Kiểm duyệt đánh giá', 'star'], ['reports', 'Xử lý báo cáo', 'flag'], ['bookings', 'Theo dõi lịch hẹn', 'calendar'], ['profile', 'Tài khoản của tôi', 'settings']],
-  landlord: [['overview', 'Tổng quan', 'dashboard'], ['buildings', 'Tòa nhà & phòng', 'building'], ['rooms', 'Phòng trọ của tôi', 'building'], ['leases', 'Người ở & thời hạn thuê', 'users'], ['invoices', 'Hóa đơn & thu tiền', 'calendar'], ['payments', 'Thanh toán QR', 'calendar'], ['bookings', 'Lịch hẹn xem phòng', 'calendar'], ['reviews', 'Đánh giá & phản hồi', 'star'], ['reports', 'Báo cáo đã gửi', 'flag'], ['profile', 'Tài khoản của tôi', 'settings']],
+  admin: [['overview', 'Tổng quan', 'dashboard'], ['moderation', 'An toàn cộng đồng', 'shield'], ['notifications', 'Thông báo', 'flag'], ['rooms', 'Kiểm duyệt tin đăng', 'building'], ['users', 'Quản lý tài khoản', 'users'], ['reviews', 'Kiểm duyệt đánh giá', 'star'], ['reports', 'Xử lý báo cáo', 'flag'], ['bookings', 'Theo dõi lịch hẹn', 'calendar'], ['profile', 'Tài khoản của tôi', 'settings']],
+  landlord: [['overview', 'Tổng quan', 'dashboard'], ['notifications', 'Thông báo', 'flag'], ['buildings', 'Tòa nhà & phòng', 'building'], ['rooms', 'Phòng trọ của tôi', 'building'], ['leases', 'Người ở & thời hạn thuê', 'users'], ['invoices', 'Hóa đơn & thu tiền', 'calendar'], ['payments', 'Thanh toán QR', 'calendar'], ['bookings', 'Lịch hẹn xem phòng', 'calendar'], ['reviews', 'Đánh giá & phản hồi', 'star'], ['reports', 'Báo cáo đã gửi', 'flag'], ['profile', 'Tài khoản của tôi', 'settings']],
 };
 export const STATUS = {
   pending: ['Chờ xử lý', 'amber'], approved: ['Đã duyệt', 'green'], rejected: ['Từ chối', 'red'], hidden: ['Đã ẩn', 'gray'],

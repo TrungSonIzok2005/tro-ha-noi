@@ -2,6 +2,7 @@ import {ROLE_LABEL, NAV, STATUS, DISTRICTS, AMENITIES, escapeHtml as e, money, d
 import {createRentalUI} from './rentals.mjs';
 import {createQrPaymentUI} from './qr-payments.mjs';
 import {createBuildingUI} from './buildings.mjs';
+import {createCommunityUI} from './community.mjs';
 
 const $ = selector => document.querySelector(selector);
 const root = $('#app');
@@ -53,6 +54,8 @@ const rentalUI = createRentalUI({state, button, badge, field, heading, empty, ta
 const qrUI = createQrPaymentUI({state, button, field, heading, empty, table, openDialog, api, mutate, renderContent});
 
 const buildingUI = createBuildingUI({state, button, field, heading, empty, openDialog, api, mutate, renderContent, roomEditor, icon});
+
+const communityUI = createCommunityUI({state, api, mutate, heading, button, field, table, empty, openDialog, renderContent});
 
 function toast(message, error = false) {
   clearTimeout(toastTimer);
@@ -119,24 +122,26 @@ function renderShell() {
   const admin = state.user.role === 'admin';
   const current = NAV[state.user.role].find(([id]) => id === state.page);
   document.title = `${current?.[1] || 'Không có quyền truy cập'} · Trọ Hà Nội`;
-  root.innerHTML = `<div class="shell"><button class="nav-overlay" type="button" data-action="menu" aria-label="Đóng menu"></button><aside class="sidebar">${brand}<div class="space-label">${admin ? 'Quản trị hệ thống' : 'Không gian chủ trọ'}</div><nav aria-label="Chức năng quản lý">${NAV[state.user.role].map(([id, label, symbol]) => `<a href="#${id}" class="nav-item ${id === state.page ? 'active' : ''}" ${id === state.page ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span>${id === 'reports' && admin && state.data.reports?.some(r => r.status === 'open') ? `<span class="nav-count" aria-hidden="true">${state.data.reports.filter(r => r.status === 'open').length}</span>` : ''}</a>`).join('')}</nav><div class="sidebar-help">${icon('shield')}<strong>${admin ? 'Một cộng đồng đáng tin cậy' : 'Phòng tốt, kết nối bền lâu'}</strong><p>${admin ? 'Kiểm duyệt minh bạch để người tìm trọ an tâm lựa chọn.' : 'Cập nhật phòng và phản hồi lịch hẹn để không bỏ lỡ người thuê phù hợp.'}</p></div><div class="sidebar-user"><div class="avatar">${e(initials(state.user.name))}</div><div><div class="user-name">${e(state.user.name)}</div><div class="user-role">${e(ROLE_LABEL[state.user.role])}</div></div></div></aside><div class="main"><header class="topbar"><button class="btn ghost icon-only mobile-menu" type="button" data-action="menu" aria-label="Mở menu">${icon('menu')}</button><div class="breadcrumb">Không gian quản lý ${icon('chevron')} <b>${e(current?.[1] || 'Truy cập bị giới hạn')}</b></div><div class="topbar-right"><span class="today">${e(new Date().toLocaleDateString('vi-VN', {weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'}))}</span><span class="role-tag">${e(ROLE_LABEL[state.user.role])}</span><button class="btn ghost icon-only" type="button" data-action="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon('logout')}</button></div></header><main class="content" id="content"></main></div></div>`;
+  root.innerHTML = `<div class="shell"><button class="nav-overlay" type="button" data-action="menu" aria-label="Đóng menu"></button><aside class="sidebar">${brand}<div class="space-label">${admin ? 'Quản trị hệ thống' : 'Không gian chủ trọ'}</div><nav aria-label="Chức năng quản lý">${NAV[state.user.role].map(([id, label, symbol]) => `<a href="#${id}" class="nav-item ${id === state.page ? 'active' : ''}" ${id === state.page ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span>${id === 'reports' && admin && state.data.reports?.some(r => r.status === 'open') ? `<span class="nav-count" aria-hidden="true">${state.data.reports.filter(r => r.status === 'open').length}</span>` : ''}</a>`).join('')}</nav><div class="sidebar-help">${icon('shield')}<strong>${admin ? 'Một cộng đồng đáng tin cậy' : 'Phòng tốt, kết nối bền lâu'}</strong><p>${admin ? 'Kiểm duyệt minh bạch để người tìm trọ an tâm lựa chọn.' : 'Cập nhật phòng và phản hồi lịch hẹn để không bỏ lỡ người thuê phù hợp.'}</p></div><div class="sidebar-user"><div class="avatar">${e(initials(state.user.name))}</div><div><div class="user-name">${e(state.user.name)}</div><div class="user-role">${e(ROLE_LABEL[state.user.role])}</div></div></div></aside><div class="main"><header class="topbar"><button class="btn ghost icon-only mobile-menu" type="button" data-action="menu" aria-label="Mở menu">${icon('menu')}</button><div class="breadcrumb">Không gian quản lý ${icon('chevron')} <b>${e(current?.[1] || 'Truy cập bị giới hạn')}</b></div><div class="topbar-right"><span class="today">${e(new Date().toLocaleDateString('vi-VN', {weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'}))}</span><button type="button" class="btn ghost" data-action="open-notifications" aria-label="Thông báo">${icon('flag')}<span id="web-notification-count" class="notification-badge" ${!state.data.notifications?.unread_count ? 'hidden' : ''}>${state.data.notifications?.unread_count || ''}</span></button><span class="role-tag">${e(ROLE_LABEL[state.user.role])}</span><button class="btn ghost icon-only" type="button" data-action="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon('logout')}</button></div></header><main class="content" id="content"></main></div></div>`;
   $('#content').insertAdjacentHTML('afterend', creditsFooter);
   renderContent();
   if (state.busy) root.querySelectorAll('button').forEach(button => { button.disabled = true; });
 }
 function endpoints() {
   return state.user.role === 'admin'
-    ? {rooms: '/rooms?scope=all', users: '/admin/users', reviews: '/reviews', reports: '/reports', bookings: '/bookings', stats: '/admin/stats'}
-    : {buildings: '/landlord/buildings', rooms: '/rooms?scope=mine', bookings: '/bookings', reviews: '/reviews?scope=mine', reports: '/reports', leases: '/landlord/leases', invoices: '/landlord/invoices', paymentProfile: '/landlord/payment-profile', transfers: '/landlord/transfer-requests'};
+    ? {moderation: '/admin/moderation', notifications: '/notifications', communityAccount: '/community/me', rooms: '/rooms?scope=all', users: '/admin/users', reviews: '/reviews', reports: '/reports', bookings: '/bookings', stats: '/admin/stats'}
+    : {notifications: '/notifications', communityAccount: '/community/me', buildings: '/landlord/buildings', rooms: '/rooms?scope=mine', bookings: '/bookings', reviews: '/reviews?scope=mine', reports: '/reports', leases: '/landlord/leases', invoices: '/landlord/invoices', paymentProfile: '/landlord/payment-profile', transfers: '/landlord/transfer-requests'};
 }
 function pageResources() {
   if (!state.user) return [];
   const admin = state.user.role === 'admin';
-  return ({overview: admin ? ['rooms', 'reports', 'stats'] : ['rooms', 'bookings', 'leases', 'invoices', 'buildings'], buildings: ['buildings', 'rooms', 'leases'], rooms: admin ? ['rooms', 'users'] : ['rooms', 'leases', 'buildings'], users: ['users'], reviews: ['reviews'], reports: ['reports'], bookings: ['bookings'], leases: ['leases', 'invoices', 'rooms'], invoices: ['invoices', 'leases'], payments: ['paymentProfile', 'transfers'], profile: [], denied: []})[state.page] || [];
+  return ({moderation: ['moderation'], notifications: ['notifications', 'communityAccount'], overview: admin ? ['rooms', 'reports', 'stats'] : ['rooms', 'bookings', 'leases', 'invoices', 'buildings'], buildings: ['buildings', 'rooms', 'leases'], rooms: admin ? ['rooms', 'users'] : ['rooms', 'leases', 'buildings'], users: ['users'], reviews: ['reviews'], reports: ['reports'], bookings: ['bookings'], leases: ['leases', 'invoices', 'rooms'], invoices: ['invoices', 'leases'], payments: ['paymentProfile', 'transfers'], profile: [], denied: []})[state.page] || [];
 }
 function hasPageData() { return pageResources().every(key => Object.hasOwn(state.data, key)); }
 function invalidateResources(path) {
-  const keys = path.startsWith('/landlord/buildings') || path.startsWith('/landlord/rooms') ? ['buildings', 'rooms']
+  const keys = path.startsWith('/admin/moderation') || path.startsWith('/community/items') ? ['moderation', 'notifications', 'communityAccount']
+    : path.startsWith('/notifications') ? ['notifications']
+    : path.startsWith('/landlord/buildings') || path.startsWith('/landlord/rooms') ? ['buildings', 'rooms']
     : path.startsWith('/landlord/transfer-requests') ? ['transfers', 'invoices']
     : path.startsWith('/landlord/payment-profile') ? ['paymentProfile']
     : path.startsWith('/landlord/invoices') ? ['invoices']
@@ -192,7 +197,7 @@ function renderContent() {
   if (state.error && !hasPageData()) { content.innerHTML = heading('Chưa tải được dữ liệu', 'Vui lòng kiểm tra kết nối rồi thử lại.') + `<div class="error-box" role="alert">${e(state.error)}</div>`; return; }
   const focus = document.activeElement?.id;
   const caret = document.activeElement?.selectionStart;
-  content.innerHTML = state.page === 'overview' ? overview() : state.page === 'profile' ? profile() : state.page === 'buildings' ? buildingUI.renderPage() : state.page === 'payments' ? qrUI.renderPage() : ['leases', 'invoices'].includes(state.page) ? rentalUI.renderPage() : listPage();
+  content.innerHTML = ['moderation', 'notifications'].includes(state.page) ? communityUI.renderPage() : state.page === 'overview' ? overview() : state.page === 'profile' ? profile() : state.page === 'buildings' ? buildingUI.renderPage() : state.page === 'payments' ? qrUI.renderPage() : ['leases', 'invoices'].includes(state.page) ? rentalUI.renderPage() : listPage();
   if (state.refreshing) content.insertAdjacentHTML('afterbegin', '<div class="refresh-bar" role="status" aria-label="Đang cập nhật dữ liệu"></div>');
   if (state.error) content.insertAdjacentHTML('afterbegin', `<div class="error-box refresh-error" role="alert">${e(state.error)} Đang giữ dữ liệu lần tải trước.</div>`);
   content.insertAdjacentHTML('beforeend', `<div class="footer-note">Trọ Hà Nội · Không gian quản lý ${state.loadedAt ? `· Cập nhật lúc ${state.loadedAt.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})}` : ''}</div>`);
@@ -333,6 +338,8 @@ async function handleAction(action, id, value) {
   if (action === 'password-toggle') { const input = $('#login-password'); input.type = input.type === 'password' ? 'text' : 'password'; $('.password-toggle').setAttribute('aria-label', input.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'); return; }
   if (action === 'close-dialog') { modal.close(); return; }
   if (!state.user) return;
+  if (action === 'open-notifications') { location.hash = 'notifications'; return; }
+  if (await communityUI.action(action, id, value)) return;
   if (await buildingUI.action(action, id, value)) return;
   if (await qrUI.action(action, id, value)) return;
   if (await rentalUI.action(action, id, value)) return;
@@ -401,6 +408,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'search-filter') { state.query = event.target.value; state.pageNumber = 1; clearTimeout(searchTimer); if (!event.isComposing) searchTimer = setTimeout(renderContent, 140); }
 });
 document.addEventListener('change', event => {
+  communityUI.input(event);
   buildingUI.input(event);
   rentalUI.input(event);
   const key = {'status-filter': 'status', 'district-filter': 'district', 'available-filter': 'available', 'role-filter': 'role', 'sort-filter': 'sort'}[event.target.id];
@@ -428,11 +436,12 @@ document.addEventListener('submit', async event => {
       try { sessionStorage.setItem(TOKEN_KEY, result.token); }
       catch { await api('POST', '/auth/logout', undefined, result.token); throw new Error('Trình duyệt không cho phép lưu phiên. Hãy bật lưu trữ phiên rồi thử lại.'); }
       state.token = result.token; state.user = result.user;
-      goHome(); await reload();
+      goHome(); await reload(); void communityUI.poll();
     } catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; }
     finally { state.authenticating = false; btn.disabled = false; btn.textContent = 'Đăng nhập'; }
     return;
   }
+  if (await communityUI.submit(form, body)) return;
   if (await buildingUI.submit(form, body)) return;
   if (await qrUI.submit(form, body)) return;
   if (await rentalUI.submit(form, body)) return;
@@ -464,7 +473,7 @@ async function start() {
     state.user = await api('GET', '/me');
     if (!NAV[state.user.role]) { clearSession(); renderLogin('Tài khoản này không có quyền truy cập trang quản lý.'); return; }
     if (!location.pathname.includes('/admin/') && !location.pathname.includes('/landlord/')) history.replaceState(null, '', `/web/${state.user.role}/${location.hash || '#overview'}`);
-    route(); renderShell(); await reload();
+    route(); renderShell(); await reload(); void communityUI.poll();
   } catch (error) {
     if (state.token) {
       root.innerHTML = `<main class="denied"><h1>Chưa thể mở phiên làm việc</h1><p class="error-box">${e(error.message)}</p><button type="button" class="btn primary" id="retry-session">Thử lại</button></main>`;
@@ -473,3 +482,5 @@ async function start() {
   }
 }
 start();
+
+setInterval(() => { void communityUI.poll(); }, 20000);

@@ -76,6 +76,38 @@ CREATE TABLE IF NOT EXISTS building_rooms (
  FOREIGN KEY(building_id) REFERENCES buildings(id),
  UNIQUE(building_id,room_number), CHECK(floor BETWEEN 1 AND 99)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS community_items (
+ id VARCHAR(32) PRIMARY KEY, subject_id VARCHAR(32) NOT NULL,
+ source_type VARCHAR(16) NOT NULL, source_id VARCHAR(32) NOT NULL,
+ content_hash VARCHAR(64) NOT NULL, analysis_version VARCHAR(64) NOT NULL,
+ content TEXT NOT NULL, state VARCHAR(16) NOT NULL DEFAULT 'queued',
+ category VARCHAR(32) NOT NULL DEFAULT '', engine VARCHAR(32) NOT NULL DEFAULT '',
+ reason VARCHAR(1000) NOT NULL DEFAULT '', confidence DOUBLE NOT NULL DEFAULT 0,
+ reviewer_id VARCHAR(32), review_note VARCHAR(1000) NOT NULL DEFAULT '',
+ appeal_text VARCHAR(1000) NOT NULL DEFAULT '', appeal_state VARCHAR(16) NOT NULL DEFAULT 'none',
+ created DOUBLE NOT NULL, updated DOUBLE NOT NULL, claimed DOUBLE NOT NULL DEFAULT 0,
+ claim_token VARCHAR(32) NOT NULL DEFAULT '',
+ FOREIGN KEY(subject_id) REFERENCES users(id), FOREIGN KEY(reviewer_id) REFERENCES users(id),
+ UNIQUE(source_type,source_id,content_hash,analysis_version), INDEX community_queue(state,updated),
+ INDEX community_subject(subject_id,state),
+ CHECK(state IN ('queued','processing','clear','flagged','confirmed','dismissed','revoked','failed')),
+ CHECK(confidence BETWEEN 0 AND 1), CHECK(appeal_state IN ('none','open','resolved'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS community_accounts (
+ user_id VARCHAR(32) PRIMARY KEY, restricted_until DOUBLE NOT NULL DEFAULT 0,
+ sanction_level INT NOT NULL DEFAULT 0, reason VARCHAR(500) NOT NULL DEFAULT '', updated DOUBLE NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id), CHECK(sanction_level >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS notifications (
+ id VARCHAR(32) PRIMARY KEY, user_id VARCHAR(32) NOT NULL,
+ kind VARCHAR(32) NOT NULL, title VARCHAR(160) NOT NULL, body VARCHAR(1000) NOT NULL,
+ item_id VARCHAR(32) NOT NULL DEFAULT '', dedupe_key VARCHAR(120) NOT NULL,
+ created DOUBLE NOT NULL, read_at DOUBLE NOT NULL DEFAULT 0,
+ FOREIGN KEY(user_id) REFERENCES users(id), UNIQUE(user_id,dedupe_key), INDEX user_notifications(user_id,created)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS assistant_limits (
+ `key` VARCHAR(120) PRIMARY KEY, count INT NOT NULL, started DOUBLE NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS rental_leases (
  id VARCHAR(32) PRIMARY KEY, room_id VARCHAR(32) NOT NULL,
  tenant_name VARCHAR(80) NOT NULL, tenant_phone VARCHAR(12) NOT NULL,

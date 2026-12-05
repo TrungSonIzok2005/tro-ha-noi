@@ -3,7 +3,7 @@ from flask import jsonify
 from database import IntegrityError
 
 
-def register_buildings(app, db, user, data, text, uid, now, ApiError, districts, audit):
+def register_buildings(app, db, user, data, text, uid, now, ApiError, districts, audit, moderate=None):
     def owned(identity, actor):
         row = db().execute('SELECT * FROM buildings WHERE id=%s AND owner_id=%s FOR UPDATE', (identity, actor['id'])).fetchone()
         if not row:
@@ -65,6 +65,8 @@ def register_buildings(app, db, user, data, text, uid, now, ApiError, districts,
         actor, payload, identity = user('landlord'), data(), uid()
         values = fields(payload)
         db().execute('INSERT INTO buildings(id,owner_id,name,district,address,floors,notes,created) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)', (identity, actor['id'], *values, now()))
+        if moderate:
+            moderate(actor['id'], 'building', identity, values[0])
         audit(actor, 'create-building', identity)
         db().commit()
         return jsonify(id=identity), 201
@@ -78,6 +80,8 @@ def register_buildings(app, db, user, data, text, uid, now, ApiError, districts,
         if highest and values[3] < highest:
             raise ApiError(f'Có phòng ở tầng {highest}. Hãy chuyển phòng trước khi giảm số tầng.', 409)
         db().execute('UPDATE buildings SET name=%s,district=%s,address=%s,floors=%s,notes=%s WHERE id=%s', (*values, identity))
+        if moderate:
+            moderate(actor['id'], 'building', identity, values[0])
         audit(actor, 'update-building', identity)
         db().commit()
         return jsonify(ok=True)

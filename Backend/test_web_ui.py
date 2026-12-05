@@ -615,5 +615,46 @@ class WebUiTests(unittest.TestCase):
         expect(p.get_by_role('heading', name='Không có quyền truy cập')).to_be_visible()
 
 
+    def test_12_community_review_notifications_and_appeal(self):
+        from playwright.sync_api import expect
+        # Public evidence is synthetic and only exists in this generated test DB.
+        with self.app.app_context():
+            service = self.app.extensions['community']
+            owner = service.db().execute("SELECT id FROM users WHERE email='chutro1@demo.trohanoi.test'").fetchone()['id']
+            service.enqueue(owner, 'room', 'qa-community-source', 'do ngu <img src=x onerror=alert(1)> QA moderation')
+            service.db().commit()
+            while service.process_one(): pass
+        self.login('admin')
+        self.navigate('An toàn cộng đồng')
+        p = self.page
+        expect(p.get_by_text('Đang dùng quy tắc phát hiện; chưa bật mô hình AI', exact=True)).to_be_visible()
+        row = p.locator('tr').filter(has_text='QA moderation')
+        row.get_by_role('button', name='Xem bằng chứng').click()
+        expect(p.locator('.community-evidence')).to_contain_text('<img src=x onerror=alert(1)>')
+        expect(p.locator('.community-evidence img')).to_have_count(0)
+        p.screenshot(path=str(self.screenshots / 'community-admin-evidence.png'), full_page=True)
+        p.get_by_role('button', name='Xác nhận vi phạm', exact=True).click()
+        p.get_by_label('Lý do xử lý').fill('Đã đọc ngữ cảnh, xác nhận lời xúc phạm trực tiếp.')
+        p.get_by_role('checkbox').check()
+        p.get_by_role('button', name='Lưu quyết định').click()
+        expect(p.locator('#modal')).not_to_be_visible()
+        p.get_by_label('Lọc kiểm duyệt').select_option('confirmed')
+        expect(p.locator('tr').filter(has_text='QA moderation')).to_contain_text('1 vi phạm đã xác nhận')
+        p.get_by_role('button', name='Đăng xuất', exact=True).click()
+        p.goto(self.url + '/web/landlord/')
+        self.login()
+        self.navigate('Thông báo')
+        expect(p.get_by_text('Thông báo vi phạm tiêu chuẩn cộng đồng', exact=True)).to_be_visible()
+        expect(p.get_by_role('link', name='An toàn cộng đồng', exact=True)).to_have_count(0)
+        p.get_by_role('button', name='Đề nghị xem lại', exact=True).click()
+        p.get_by_label('Giải trình').fill('Đề nghị đọc lại ngữ cảnh của dữ liệu kiểm thử.')
+        p.get_by_role('button', name='Gửi đề nghị', exact=True).click()
+        expect(p.locator('#modal')).not_to_be_visible()
+        expect(p.get_by_text('Đề nghị đang chờ xem xét.', exact=True)).to_be_visible()
+        p.set_viewport_size({'width': 390, 'height': 844})
+        p.screenshot(path=str(self.screenshots / 'community-owner-mobile.png'), full_page=True)
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 391)
+
+
 if __name__ == '__main__':
     unittest.main()

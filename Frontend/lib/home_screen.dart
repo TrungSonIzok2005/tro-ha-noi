@@ -10,6 +10,8 @@ import 'design.dart';
 import 'tenant_invoices.dart';
 import 'landlord_buildings.dart';
 import 'tenant_building_discovery.dart';
+import 'tenant_assistant.dart';
+import 'community_screens.dart';
 
 class HomeScreen extends StatefulWidget {
   final Session session;
@@ -28,6 +30,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool loading = true, busy = false, hasLoaded = false;
   Future<void>? reloadPending;
   Timer? searchDebounce;
+  Timer? notificationTimer;
+  bool checkingNotifications = false;
+  int unreadNotifications = 0;
   final invoicesKey = GlobalKey<TenantInvoicesScreenState>();
   final buildingsKey = GlobalKey<LandlordBuildingsScreenState>();
   bool roomDataDirty = false;
@@ -49,11 +54,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     reload();
+    checkNotifications();
+    notificationTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => checkNotifications(),
+    );
   }
 
   @override
   void dispose() {
     searchDebounce?.cancel();
+    notificationTimer?.cancel();
     buildingSearch.dispose();
     buildingRoomSearch.dispose();
     super.dispose();
@@ -64,6 +75,36 @@ class _HomeScreenState extends State<HomeScreen> {
     searchDebounce = Timer(const Duration(milliseconds: 80), () {
       if (mounted) setState(() => query = value);
     });
+  }
+
+  Future<void> checkNotifications() async {
+    if (checkingNotifications ||
+        !mounted ||
+        s.user == null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    checkingNotifications = true;
+    try {
+      final data = await s.api.call('GET', '/notifications');
+      if (mounted) {
+        setState(
+          () => unreadNotifications = (data['unread_count'] as num).toInt(),
+        );
+      }
+    } catch (_) {
+      /* Keep the current badge through a transient network failure. */
+    } finally {
+      checkingNotifications = false;
+    }
+  }
+
+  Future<void> openInbox() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => CommunityInboxScreen(session: s)),
+    );
+    if (mounted) checkNotifications();
   }
 
   Future<void> reload() =>
@@ -991,7 +1032,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final isInvoices = page == 'Hóa đơn';
     final isBuildings = page == 'Tòa nhà';
     final normalContent = profile
-        ? ProfileScreen(session: s, reports: reports)
+        ? ProfileScreen(session: s, reports: reports, onChanged: () => reload())
         : loading && !hasLoaded
         ? const Center(child: CircularProgressIndicator())
         : error != null && !hasLoaded
@@ -1107,9 +1148,24 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: isTenantDiscovery && selectedTenantBuilding == null
-              ? const BrandMark()
+              ? const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: BrandMark(),
+                )
               : Text(isTenantDiscovery ? 'Phòng trong tòa' : page),
           actions: [
+            IconButton(
+              tooltip: 'Thông báo & cộng đồng',
+              onPressed: busy ? null : openInbox,
+              icon: Badge(
+                isLabelVisible: unreadNotifications > 0,
+                label: Text(
+                  unreadNotifications > 99 ? '99+' : '$unreadNotifications',
+                ),
+                child: const Icon(Icons.notifications_outlined),
+              ),
+            ),
             IconButton(
               onPressed: loading || busy
                   ? null
@@ -1161,6 +1217,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: busy ? null : () => edit(),
                 icon: const Icon(Icons.add),
                 label: const Text('Đăng phòng'),
+              )
+            : s.role == 'tenant' && index == 0
+            ? FloatingActionButton.extended(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TenantAssistantScreen(
+                      session: s,
+                      onChanged: () => reload(),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Tư vấn trọ'),
               )
             : null,
         bottomNavigationBar: NavigationBar(

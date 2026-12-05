@@ -138,8 +138,11 @@ def create_app(database=None):
     def audit(actor, action, target):
         db().execute('INSERT INTO audit(actor,action,target,created) VALUES (%s,%s,%s,%s)', (actor['id'], action, target, now()))
 
+    from community import register_community
+    community = register_community(app, db, user, data, text, uid, audit, ApiError)
+
     from buildings import register_buildings
-    assign_room_location = register_buildings(app, db, user, data, text, uid, now, ApiError, DISTRICTS, audit)
+    assign_room_location = register_buildings(app, db, user, data, text, uid, now, ApiError, DISTRICTS, audit, community.enqueue)
 
     def limit_auth():
         # Shared by worker threads via MySQL; no trusting client forwarded-IP headers.
@@ -279,6 +282,7 @@ def create_app(database=None):
         fields = room_fields(payload)
         db().execute('INSERT INTO rooms(id,owner_id,title,district,address,price,area,description,phone,features,available,created) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)', (identity, actor['id'], *fields, now()))
         assign_room_location(identity, actor, payload)
+        community.enqueue(actor['id'], 'room', identity, fields[0] + '\n' + fields[5])
         db().commit()
         return jsonify(room_json(room_row(identity))), 201
 
@@ -292,6 +296,7 @@ def create_app(database=None):
         guard_rental_availability(room_id, fields[-1])
         db().execute("UPDATE rooms SET title=%s,district=%s,address=%s,price=%s,area=%s,description=%s,phone=%s,features=%s,available=%s,status='pending',reason='' WHERE id=%s", (*fields, room_id))
         assign_room_location(room_id, actor, payload)
+        community.enqueue(actor['id'], 'room', room_id, fields[0] + '\n' + fields[5])
         db().commit()
         return jsonify(room_json(room_row(room_id)))
 
@@ -373,6 +378,8 @@ def create_app(database=None):
         comment = text(payload, 'comment', 10, 1500)
         # An edit never overrides an administrator's hidden flag.
         db().execute('INSERT INTO reviews(id,user_id,room_id,stars,comment,created) VALUES (%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE stars=VALUES(stars),comment=VALUES(comment),created=VALUES(created)', (uid(), actor['id'], room_id, stars, comment, now()))
+        saved = db().execute('SELECT id FROM reviews WHERE user_id=%s AND room_id=%s', (actor['id'], room_id)).fetchone()
+        community.enqueue(actor['id'], 'review', saved['id'], comment)
         db().commit()
         return jsonify(ok=True)
 
@@ -394,7 +401,9 @@ def create_app(database=None):
         row = db().execute('SELECT r.id,ro.owner_id FROM reviews r JOIN rooms ro ON ro.id=r.room_id WHERE r.id=%s', (review_id,)).fetchone()
         if row is None or row['owner_id'] != actor['id']:
             raise ApiError('Bạn chỉ được trả lời đánh giá phòng của mình.', 403)
-        db().execute('UPDATE reviews SET reply=%s WHERE id=%s', (text(data(), 'reply', 1, 1500), review_id))
+        reply_text = text(data(), 'reply', 1, 1500)
+        db().execute('UPDATE reviews SET reply=%s WHERE id=%s', (reply_text, review_id))
+        community.enqueue(actor['id'], 'reply', review_id, reply_text)
         db().commit()
         return jsonify(ok=True)
 
@@ -533,6 +542,8 @@ def create_app(database=None):
 
     from web_portal import register_web
     register_web(app)
+    from tenant_assistant import register_assistant
+    register_assistant(app, db, user, data, text, ApiError, DISTRICTS, FEATURES)
     from rentals import register_rentals
     register_rentals(app, db, user, data, text, uid, now, ApiError)
     return app
@@ -567,6 +578,7 @@ if __name__ == '__main__':
         print('Da tao tai khoan quan tri.')
     else:
         from waitress import serve
+        application.extensions['community'].start()
         print(f'Tro Ha Noi API: http://{args.host}:{args.port}', flush=True)
         print(f'Web quan ly: http://127.0.0.1:{args.port}/web/', flush=True)
         serve(application, host=args.host, port=args.port, threads=8)
