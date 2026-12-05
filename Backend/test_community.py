@@ -218,6 +218,7 @@ class AiAdapterTests(unittest.TestCase):
             req = request.call_args[0][0]
             self.assertEqual(req.full_url, 'https://api.groq.com/openai/v1/chat/completions')
             self.assertEqual(req.get_header('Authorization'), 'Bearer groq-test-secret')
+            self.assertEqual(req.get_header('User-agent'), 'TroHaNoi/1.0')
             self.assertNotIn('groq-test-secret', req.data.decode())
             body = json.loads(req.data)
             self.assertEqual(body['reasoning_effort'], 'low')

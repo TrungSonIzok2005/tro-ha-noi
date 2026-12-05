@@ -83,7 +83,8 @@ def generate(system, payload, schema):
             body['reasoning_effort'] = 'low'
             body['include_reasoning'] = False
         request = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=json.dumps(body).encode(),
-            headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY'].strip()}, method='POST')
+            headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY'].strip(),
+                'User-Agent': 'TroHaNoi/1.0'}, method='POST')
     else:
         body = {'systemInstruction': {'parts': [{'text': system}]},
             'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
