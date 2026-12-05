@@ -113,6 +113,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               TextFormField(
                 controller: name,
+                autocorrect: false,
+                hintLocales: vietnameseInputLocales,
                 decoration: const InputDecoration(labelText: 'Họ và tên'),
                 maxLength: 80,
                 validator: (v) =>

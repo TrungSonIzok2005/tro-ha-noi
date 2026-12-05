@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'api.dart';
 import 'design.dart';
+import 'ui_helpers.dart' show vietnameseInputLocales;
 import 'tenant_invoices.dart' show invoiceMoney, invoiceDate;
 
 const transferStatuses = {
@@ -225,6 +226,8 @@ class _TenantQrPaymentState extends State<TenantQrPayment> {
                       ),
                       TextFormField(
                         controller: reference,
+                        autocorrect: false,
+                        hintLocales: vietnameseInputLocales,
                         enabled: !submitting,
                         maxLength: 200,
                         decoration: const InputDecoration(

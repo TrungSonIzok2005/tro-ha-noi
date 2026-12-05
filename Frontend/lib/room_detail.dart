@@ -419,6 +419,8 @@ class _ReviewDialogState extends State<ReviewDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: comment,
+              autocorrect: false,
+              hintLocales: vietnameseInputLocales,
               maxLength: 1500,
               maxLines: 4,
               decoration: const InputDecoration(
@@ -537,6 +539,8 @@ class _BookingFormState extends State<BookingForm> {
             const SizedBox(height: 12),
             TextFormField(
               controller: note,
+              autocorrect: false,
+              hintLocales: vietnameseInputLocales,
               maxLength: 1000,
               maxLines: 3,
               decoration: const InputDecoration(

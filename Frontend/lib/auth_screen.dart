@@ -63,7 +63,9 @@ class _AuthScreenState extends State<AuthScreen> {
       enabled: !busy,
       obscureText: secret && obscure,
       keyboardType: keyboard,
-      autocorrect: !secret,
+      autocorrect: false,
+      enableSuggestions: !secret,
+      hintLocales: c == name ? vietnameseInputLocales : const [],
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(

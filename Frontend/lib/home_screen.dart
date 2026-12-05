@@ -467,6 +467,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   inside ? 'building-room-search' : 'building-search',
                 ),
                 controller: inside ? buildingRoomSearch : buildingSearch,
+                autocorrect: false,
+                hintLocales: vietnameseInputLocales,
                 decoration: InputDecoration(
                   hintText: inside
                       ? 'Số phòng, tên phòng, tầng…'
@@ -578,6 +580,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: TextField(
                   onChanged: searchChanged,
+                  autocorrect: false,
+                  hintLocales: vietnameseInputLocales,
                   decoration: const InputDecoration(
                     hintText: 'Tìm tên phòng, địa chỉ…',
                     prefixIcon: Icon(Icons.search),

@@ -323,6 +323,8 @@ class _TenantAssistantScreenState extends State<TenantAssistantScreen> {
                     Expanded(
                       child: TextField(
                         controller: input,
+                        autocorrect: false,
+                        hintLocales: vietnameseInputLocales,
                         maxLength: 1000,
                         minLines: 1,
                         maxLines: 4,

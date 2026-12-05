@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+// Tell Android IMEs to prefer Vietnamese without replacing their composing
+// range or selection. Keep suggestions available for Telex/VNI composition.
+const vietnameseInputLocales = [Locale('vi', 'VN'), Locale('en', 'US')];
+
 void message(BuildContext context, Object text) {
   if (context.mounted) {
     ScaffoldMessenger.of(
@@ -49,6 +53,9 @@ Future<String?> askText(
         key: key,
         child: TextFormField(
           controller: controller,
+          autocorrect: false,
+          enableSuggestions: !secret,
+          hintLocales: secret ? const [] : vietnameseInputLocales,
           autofocus: true,
           obscureText: secret,
           maxLines: secret ? 1 : 4,

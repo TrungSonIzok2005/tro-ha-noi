@@ -502,6 +502,8 @@ class LandlordBuildingsScreenState extends State<LandlordBuildingsScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: search,
+                autocorrect: false,
+                hintLocales: vietnameseInputLocales,
                 decoration: const InputDecoration(
                   labelText: 'Tìm tòa nhà',
                   prefixIcon: Icon(Icons.search),
@@ -570,6 +572,8 @@ class _BuildingEditorState extends State<BuildingEditor> {
           children: [
             TextFormField(
               controller: name,
+              autocorrect: false,
+              hintLocales: vietnameseInputLocales,
               decoration: const InputDecoration(labelText: 'Tên tòa nhà'),
               maxLength: 100,
               validator: (v) =>
@@ -588,6 +592,8 @@ class _BuildingEditorState extends State<BuildingEditor> {
             const SizedBox(height: 16),
             TextFormField(
               controller: address,
+              autocorrect: false,
+              hintLocales: vietnameseInputLocales,
               decoration: const InputDecoration(labelText: 'Địa chỉ tòa nhà'),
               maxLength: 200,
               validator: (v) =>
@@ -607,6 +613,8 @@ class _BuildingEditorState extends State<BuildingEditor> {
             ),
             TextFormField(
               controller: notes,
+              autocorrect: false,
+              hintLocales: vietnameseInputLocales,
               decoration: const InputDecoration(labelText: 'Ghi chú'),
               maxLength: 1500,
               maxLines: 4,
@@ -736,6 +744,8 @@ class _RoomLocationEditorState extends State<RoomLocationEditor> {
             if (buildingId.isNotEmpty) ...[
               TextFormField(
                 controller: number,
+                autocorrect: false,
+                hintLocales: vietnameseInputLocales,
                 decoration: const InputDecoration(labelText: 'Số phòng'),
                 maxLength: 20,
                 validator: (v) =>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'design.dart';
 import 'api.dart';
+import 'ui_helpers.dart' show vietnameseInputLocales;
 
 const green = Color(0xFF176B51);
 
@@ -303,6 +304,8 @@ class _RoomEditorState extends State<RoomEditor> {
     padding: const EdgeInsets.only(bottom: 14),
     child: TextFormField(
       controller: c,
+      autocorrect: false,
+      hintLocales: number ? const [] : vietnameseInputLocales,
       maxLines: lines,
       maxLength: max,
       keyboardType: number ? TextInputType.number : TextInputType.text,

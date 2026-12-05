@@ -293,3 +293,28 @@ Chưa thực hiện kiểm tra khi tắt hẳn máy tính hoặc từ mạng di 
 Nguồn: [TiDB Starter và hạn mức](https://docs.pingcap.com/tidbcloud/select-cluster-tier/),
 [TLS của TiDB Starter](https://docs.pingcap.com/tidbcloud/secure-connections-to-serverless-clusters/),
 [CHECK constraints](https://docs.pingcap.com/tidb/stable/constraints/).
+
+## Nhập tiếng Việt trên Android và LDPlayer (1.0.9+10)
+
+Các ô tên, tìm kiếm, địa chỉ, đánh giá, ghi chú và tư vấn gửi gợi ý ngôn ngữ
+`vi-VN` cho bàn phím Android và tắt tự sửa từ. Vẫn cho phép gợi ý để bàn phím
+tiếp tục ghép dấu Telex/VNI; không có bộ chuyển Telex thứ hai trong ứng dụng.
+Không sửa `controller.text`, vùng composing hoặc vị trí con trỏ khi người dùng đang gõ.
+
+Kiểm thử Flutter mô phỏng ghép dấu, thay từ giữa câu và giữ con trỏ cho đăng ký,
+tìm tòa nhà (qua debounce) và chatbot. Thử truyền Unicode vào chatbot LDPlayer
+nhận đúng cả câu có dấu. Các phép thử này chưa chứng minh hết lỗi trên bàn phím
+thật; cần thử gõ trực tiếp với bàn phím đang gặp lỗi sau khi cài bản mới.
+
+- Điện thoại: chọn **Tiếng Việt → Telex/VNI** trong Gboard, Samsung Keyboard
+  hoặc Laban Key. Thử gõ cùng câu trong ứng dụng Ghi chú để đối chiếu.
+- LDPlayer: UniKey trên Windows và bàn phím trong Android là hai đường nhập khác
+  nhau. Nếu gõ qua UniKey bị mất chữ, thử bàn phím tiếng Việt Android trong LD
+  (cài qua Google Play) và chuyển UniKey Windows sang **E** khi dùng đường nhập đó.
+  Không đồng thời dùng hai bộ ghép dấu cho cùng một lần nhập.
+- Khi còn lỗi, ghi lại tên/phiên bản bàn phím, model/Android, ô nhập và một đoạn
+  quay ngắn lúc gõ; tránh quay mật khẩu, OTP hoặc dữ liệu riêng.
+
+Tham khảo: [gợi ý ngôn ngữ bàn phím Flutter](https://api.flutter.dev/flutter/material/TextField/hintLocales.html),
+[thiết lập Gboard](https://support.google.com/gboard/answer/6380730?hl=vi),
+[UniKey dành cho Windows](https://www.unikey.org/en/).
