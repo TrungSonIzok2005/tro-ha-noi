@@ -158,6 +158,22 @@ del ApiTests
 
 
 class AiAdapterTests(unittest.TestCase):
+    def test_http_diagnoses_never_expose_provider_messages_or_key(self):
+        import json
+        from io import BytesIO
+        from urllib.error import HTTPError
+        for status, code, body in [
+            (429, 'quota_exceeded', {'error': {'message': 'private quota information test-secret'}}),
+            (400, 'invalid_key', {'error': {'message': 'private text', 'details': [{'reason': 'API_KEY_INVALID'}]}}),
+            (404, 'model_not_found', {'error': {'message': 'private model information'}}),
+        ]:
+            error = HTTPError('https://example.test/private', status, 'private error', {}, BytesIO(json.dumps(body).encode()))
+            with patch.dict(os.environ, {'GEMINI_API_KEY': 'test-secret', 'AI_MODEL': 'test-model'}), patch('urllib.request.urlopen', side_effect=error):
+                with self.assertRaises(ai_service.AiUnavailable) as exc:
+                    ai_service.generate('system', {}, {})
+                self.assertEqual(exc.exception.code, code)
+                self.assertEqual(str(exc.exception), '')
+
     def test_rules_are_suggestions_and_provider_failure_falls_back(self):
         with patch.dict(os.environ, {'GEMINI_API_KEY': '', 'AI_MODEL': '', 'AI_MODERATION_ENABLED': '0'}):
             self.assertFalse(ai_service.configured())

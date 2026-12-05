@@ -2,11 +2,33 @@
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 
 class AiUnavailable(Exception):
-    pass
+    def __init__(self, code='unavailable'):
+        super().__init__()
+        self.code = code
+
+
+def provider_error(error):
+    """Return only an allowlisted diagnosis, never provider text or credentials."""
+    code = {400: 'bad_request', 401: 'invalid_key', 403: 'permission_denied',
+        404: 'model_not_found', 429: 'quota_exceeded'}.get(error.code, 'provider_unavailable')
+    try:
+        body = json.loads(error.read(16000)).get('error', {})
+        message = str(body.get('message', '')).lower()
+        reasons = {d.get('reason') for d in body.get('details', []) if isinstance(d, dict) and isinstance(d.get('reason'), str)}
+        if reasons & {'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_NOT_FOUND'} or 'api key not valid' in message:
+            code = 'invalid_key'
+        elif 'location is not supported' in message or 'free tier is not available' in message:
+            code = 'region_unavailable'
+    except Exception:
+        pass
+    finally:
+        error.close()
+    return code
 
 
 def configured():
@@ -20,7 +42,7 @@ def redact(value):
 
 def generate(system, payload, schema):
     if not configured():
-        raise AiUnavailable()
+        raise AiUnavailable('not_configured')
     model = os.environ['AI_MODEL']
     body = {'systemInstruction': {'parts': [{'text': system}]},
         'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
@@ -36,11 +58,19 @@ def generate(system, payload, schema):
         result = json.loads(raw)
         candidate = result['candidates'][0]
         if candidate.get('finishReason') != 'STOP':
-            raise ValueError()
+            raise AiUnavailable('output_incomplete')
         result = json.loads(''.join(p.get('text', '') for p in candidate['content']['parts'] if not p.get('thought')))
         if not isinstance(result, dict):
             raise ValueError()
         return result
+    except AiUnavailable:
+        raise
+    except urllib.error.HTTPError as error:
+        raise AiUnavailable(provider_error(error)) from None
+    except (TimeoutError, urllib.error.URLError):
+        raise AiUnavailable('connection_failed') from None
+    except (ValueError, KeyError, TypeError, IndexError):
+        raise AiUnavailable('invalid_response') from None
     except Exception:
         # Provider responses/URLs can contain sensitive text: never expose or log them.
         raise AiUnavailable() from None

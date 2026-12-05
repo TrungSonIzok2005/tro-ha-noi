@@ -88,6 +88,7 @@ def register_assistant(app, db, user, data, text, error, districts, features):
             answer = (f'Tôi tìm được {len(candidates)} phòng trống phù hợp' + (f' tại {district}' if district else '') + '. Bạn có thể mở các phòng bên dưới để xem tòa nhà, tiện ích và đặt lịch. Hãy xác nhận giá và tình trạng với chủ trọ trước khi đặt cọc.') if candidates else 'Hiện chưa có phòng trống phù hợp trong dữ liệu đã duyệt. Bạn có thể tăng ngân sách, đổi khu vực hoặc giảm yêu cầu tiện ích; tôi không tự tạo tin phòng.'
         mode = 'local'
         ai_used = False
+        ai_error = ''
         if consent and ai_service.configured() and (housing or intent != 'general'):
             schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}, 'roomIds': {'type': 'array', 'items': {'type': 'string'}}}, 'required': ['answer', 'roomIds']}
             try:
@@ -98,8 +99,11 @@ def register_assistant(app, db, user, data, text, error, districts, features):
                 answer = ai_service.redact(result['answer'])
                 candidates = [r for r in candidates if r['id'] in result['roomIds']]
                 mode, ai_used = 'gemini', True
-            except (ai_service.AiUnavailable, ValueError, KeyError, TypeError):
+            except ai_service.AiUnavailable as unavailable:
+                mode, ai_error = 'local-fallback', unavailable.code
+            except (ValueError, KeyError, TypeError):
                 mode = 'local-fallback'
-        return jsonify(answer=answer, rooms=candidates, mode=mode, ai_used=ai_used,
+                ai_error = 'invalid_response'
+        return jsonify(answer=answer, rooms=candidates, mode=mode, ai_used=ai_used, ai_error=ai_error,
             filters=dict(district=district, maxPrice=maximum, minArea=area, features=wanted),
             notice='Tư vấn từ dữ liệu và hướng dẫn của ứng dụng; chưa sử dụng mô hình AI.' if not ai_used else 'Gợi ý do AI tạo, cần kiểm tra thông tin phòng trước khi quyết định.')
