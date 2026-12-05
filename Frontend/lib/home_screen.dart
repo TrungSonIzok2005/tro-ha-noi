@@ -9,6 +9,7 @@ import 'ui_helpers.dart';
 import 'design.dart';
 import 'tenant_invoices.dart';
 import 'landlord_buildings.dart';
+import 'tenant_building_discovery.dart';
 
 class HomeScreen extends StatefulWidget {
   final Session session;
@@ -32,12 +33,17 @@ class _HomeScreenState extends State<HomeScreen> {
   bool roomDataDirty = false;
   String? error, district;
   String query = '', sort = 'default', statusFilter = 'all';
+  String? selectedTenantBuilding;
+  String roomQuery = '';
+  final buildingSearch = TextEditingController(),
+      buildingRoomSearch = TextEditingController();
+  bool get isTenantDiscovery => s.role == 'tenant' && index == 0;
   int index = 0, maxPrice = 100000000, minArea = 0;
   List<String> get pages => s.role == 'admin'
       ? ['Tin đăng', 'Tài khoản', 'Đánh giá', 'Báo cáo', 'Cá nhân']
       : s.role == 'landlord'
       ? ['Phòng của tôi', 'Tòa nhà', 'Lịch hẹn', 'Cá nhân']
-      : ['Tìm phòng', 'Đã lưu', 'Lịch hẹn', 'Hóa đơn', 'Cá nhân'];
+      : ['Tìm tòa nhà', 'Đã lưu', 'Lịch hẹn', 'Hóa đơn', 'Cá nhân'];
   String get page => pages[index];
   @override
   void initState() {
@@ -48,6 +54,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     searchDebounce?.cancel();
+    buildingSearch.dispose();
+    buildingRoomSearch.dispose();
     super.dispose();
   }
 
@@ -93,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
         searchIndex = {
           for (final room in rooms)
             room.id: normalize(
-              '${room.title} ${room.address} ${room.district}',
+              '${room.title} ${room.address} ${room.district} ${room.buildingName} ${room.roomNumber} tầng ${room.floor ?? ''}',
             ),
         };
         bookings = results[1] as List<Json>;
@@ -303,19 +311,34 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Room> visibleRooms() {
     final needle = normalize(query.trim());
-    final matching = rooms
-        .where((r) => (searchIndex[r.id] ?? '').contains(needle))
-        .toList();
     var visible = s.role == 'tenant'
         ? (page == 'Đã lưu'
               ? rooms.where((r) => saved.contains(r.id)).toList()
               : searchRooms(
-                  matching,
-                  district: district,
-                  maxPrice: maxPrice,
-                  minArea: minArea,
-                  features: features,
-                ))
+                      rooms
+                          .where(
+                            (r) =>
+                                r.status == 'approved' &&
+                                (district == null ||
+                                    (r.buildingDistrict.isNotEmpty
+                                            ? r.buildingDistrict
+                                            : r.district) ==
+                                        district),
+                          )
+                          .toList(),
+                      maxPrice: maxPrice,
+                      minArea: minArea,
+                      features: features,
+                    )
+                    .where(
+                      (r) =>
+                          selectedTenantBuilding == null ||
+                          (discoveryBuildingKey(r) == selectedTenantBuilding &&
+                              (searchIndex[r.id] ?? '').contains(
+                                normalize(roomQuery.trim()),
+                              )),
+                    )
+                    .toList())
         : rooms
               .where(
                 (r) =>
@@ -327,6 +350,176 @@ class _HomeScreenState extends State<HomeScreen> {
     if (sort == 'area') visible.sort((a, b) => b.area.compareTo(a.area));
     if (sort == 'rating') visible.sort((a, b) => b.rating.compareTo(a.rating));
     return visible;
+  }
+
+  List<BuildingListing> buildingResults() {
+    final result = discoverBuildings(
+      rooms,
+      query: query,
+      district: district,
+      maxPrice: maxPrice,
+      minArea: minArea,
+      features: features,
+    );
+    if (sort == 'price') {
+      result.sort((a, b) => a.minPrice.compareTo(b.minPrice));
+    }
+    if (sort == 'area') result.sort((a, b) => b.maxArea.compareTo(a.maxArea));
+    if (sort == 'rating') result.sort((a, b) => b.rating.compareTo(a.rating));
+    return result;
+  }
+
+  void openBuilding(BuildingListing building) {
+    searchDebounce?.cancel();
+    setState(() {
+      selectedTenantBuilding = building.key;
+      roomQuery = '';
+      buildingRoomSearch.clear();
+    });
+  }
+
+  void leaveBuilding() {
+    searchDebounce?.cancel();
+    setState(() {
+      selectedTenantBuilding = null;
+      roomQuery = '';
+      buildingRoomSearch.clear();
+    });
+  }
+
+  Widget discoveryHeader(List<BuildingListing> buildings, int count) {
+    final chosen = buildings
+        .where((b) => b.key == selectedTenantBuilding)
+        .firstOrNull;
+    final inside = selectedTenantBuilding != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (inside) ...[
+          TextButton.icon(
+            onPressed: leaveBuilding,
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Tất cả tòa nhà'),
+          ),
+          Text(
+            chosen?.name ?? 'Phòng trong tòa nhà',
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+          if (chosen != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(chosen.address),
+            ),
+        ] else
+          const WorkspaceIntro(
+            title: 'Tìm tòa nhà, chọn phòng ưng ý',
+            subtitle:
+                'Chọn tòa nhà hoặc nhà trọ phù hợp, rồi khám phá các phòng còn trống bên trong.',
+            icon: Icons.apartment_rounded,
+          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: ValueKey(
+                  inside ? 'building-room-search' : 'building-search',
+                ),
+                controller: inside ? buildingRoomSearch : buildingSearch,
+                decoration: InputDecoration(
+                  hintText: inside
+                      ? 'Số phòng, tên phòng, tầng…'
+                      : 'Tên tòa nhà, khu vực, địa chỉ…',
+                  prefixIcon: const Icon(Icons.search),
+                ),
+                onChanged: inside
+                    ? (v) {
+                        searchDebounce?.cancel();
+                        searchDebounce = Timer(
+                          const Duration(milliseconds: 80),
+                          () {
+                            if (mounted) setState(() => roomQuery = v);
+                          },
+                        );
+                      }
+                    : searchChanged,
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton.filled(
+              onPressed: filters,
+              tooltip: 'Bộ lọc',
+              padding: const EdgeInsets.all(16),
+              icon: Badge(
+                isLabelVisible:
+                    maxPrice != 100000000 ||
+                    minArea != 0 ||
+                    features.isNotEmpty,
+                child: const Icon(Icons.tune),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: const Text('Tất cả khu vực'),
+                selected: district == null,
+                onSelected: (_) => setState(() => district = null),
+              ),
+              ...districts.map(
+                (d) => Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: ChoiceChip(
+                    label: Text(d),
+                    selected: district == d,
+                    onSelected: (_) => setState(() => district = d),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                inside
+                    ? '$count phòng trống'
+                    : '${buildings.length} tòa nhà / nhà trọ',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            DropdownButton<String>(
+              value: sort,
+              underline: const SizedBox.shrink(),
+              items: const [
+                DropdownMenuItem(value: 'default', child: Text('Mới nhất')),
+                DropdownMenuItem(value: 'price', child: Text('Giá thấp nhất')),
+                DropdownMenuItem(value: 'area', child: Text('Rộng nhất')),
+                DropdownMenuItem(value: 'rating', child: Text('Đánh giá cao')),
+              ],
+              onChanged: (v) => setState(() => sort = v!),
+            ),
+          ],
+        ),
+        if (inside && count == 0)
+          empty(
+            'Không có phòng trống phù hợp trong tòa. Hãy thay đổi bộ lọc hoặc chọn tòa khác.',
+          ),
+        if (!inside && buildings.isEmpty)
+          empty(
+            'Chưa có tòa nhà hoặc nhà trọ có phòng trống phù hợp. Hãy thử khu vực hoặc bộ lọc khác.',
+          ),
+      ],
+    );
   }
 
   Widget roomList([List<Room>? result]) {
@@ -510,12 +703,18 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   bool get isRoomPage =>
-      ['Tìm phòng', 'Đã lưu', 'Phòng của tôi', 'Tin đăng'].contains(page);
+      ['Tìm tòa nhà', 'Đã lưu', 'Phòng của tôi', 'Tin đăng'].contains(page);
 
   Widget roomScroll() {
     final visible = visibleRooms();
+    final buildings = isTenantDiscovery
+        ? buildingResults()
+        : <BuildingListing>[];
+    final listBuildings = isTenantDiscovery && selectedTenantBuilding == null;
     return CustomScrollView(
-      key: PageStorageKey(page),
+      key: PageStorageKey(
+        isTenantDiscovery ? '$page:${selectedTenantBuilding ?? 'all'}' : page,
+      ),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
@@ -561,7 +760,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       Chip(label: Text('${stats['reports'] ?? 0} báo cáo mở')),
                     ],
                   ),
-                roomList(visible),
+                if (isTenantDiscovery)
+                  discoveryHeader(buildings, visible.length)
+                else
+                  roomList(visible),
               ],
             ),
           ),
@@ -569,8 +771,13 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
           sliver: SliverList.builder(
-            itemCount: visible.length,
-            itemBuilder: (_, index) => roomTile(visible[index]),
+            itemCount: listBuildings ? buildings.length : visible.length,
+            itemBuilder: (_, index) => listBuildings
+                ? BuildingDiscoveryCard(
+                    building: buildings[index],
+                    onOpen: () => openBuilding(buildings[index]),
+                  )
+                : roomTile(visible[index]),
           ),
         ),
       ],
@@ -872,7 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: 16),
                         ],
                         if ([
-                          'Tìm phòng',
+                          'Tìm tòa nhà',
                           'Đã lưu',
                           'Phòng của tôi',
                           'Tin đăng',
@@ -890,95 +1097,103 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
             ),
           );
-    return Scaffold(
-      appBar: AppBar(
-        title: s.role == 'tenant' && index == 0
-            ? const BrandMark()
-            : Text(page),
-        actions: [
-          IconButton(
-            onPressed: loading || busy
-                ? null
-                : (isInvoices
-                      ? () => invoicesKey.currentState?.reload()
-                      : isBuildings
-                      ? () => buildingsKey.currentState?.reload()
-                      : reload),
-            tooltip: 'Tải lại dữ liệu',
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: s.role == 'tenant'
-                ? IndexedStack(
-                    index: isInvoices ? 1 : 0,
-                    children: [
-                      normalContent,
-                      TenantInvoicesScreen(
-                        key: invoicesKey,
-                        session: s,
-                        active: isInvoices,
-                      ),
-                    ],
-                  )
-                : s.role == 'landlord'
-                ? IndexedStack(
-                    index: isBuildings ? 1 : 0,
-                    children: [
-                      normalContent,
-                      LandlordBuildingsScreen(
-                        key: buildingsKey,
-                        session: s,
-                        active: isBuildings,
-                        onChanged: () => roomDataDirty = true,
-                      ),
-                    ],
-                  )
-                : normalContent,
+    return PopScope(
+      canPop: !isTenantDiscovery || selectedTenantBuilding == null,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && isTenantDiscovery && selectedTenantBuilding != null) {
+          leaveBuilding();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: isTenantDiscovery && selectedTenantBuilding == null
+              ? const BrandMark()
+              : Text(isTenantDiscovery ? 'Phòng trong tòa' : page),
+          actions: [
+            IconButton(
+              onPressed: loading || busy
+                  ? null
+                  : (isInvoices
+                        ? () => invoicesKey.currentState?.reload()
+                        : isBuildings
+                        ? () => buildingsKey.currentState?.reload()
+                        : reload),
+              tooltip: 'Tải lại dữ liệu',
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: s.role == 'tenant'
+                  ? IndexedStack(
+                      index: isInvoices ? 1 : 0,
+                      children: [
+                        normalContent,
+                        TenantInvoicesScreen(
+                          key: invoicesKey,
+                          session: s,
+                          active: isInvoices,
+                        ),
+                      ],
+                    )
+                  : s.role == 'landlord'
+                  ? IndexedStack(
+                      index: isBuildings ? 1 : 0,
+                      children: [
+                        normalContent,
+                        LandlordBuildingsScreen(
+                          key: buildingsKey,
+                          session: s,
+                          active: isBuildings,
+                          onChanged: () => roomDataDirty = true,
+                        ),
+                      ],
+                    )
+                  : normalContent,
+            ),
           ),
         ),
-      ),
-      floatingActionButton: s.role == 'landlord' && index == 0
-          ? FloatingActionButton.extended(
-              onPressed: busy ? null : () => edit(),
-              icon: const Icon(Icons.add),
-              label: const Text('Đăng phòng'),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: busy
-            ? null
-            : (v) {
-                setState(() => index = v);
-                if (v == 0 && roomDataDirty) {
-                  roomDataDirty = false;
-                  reload();
-                }
-              },
-        destinations: pages
-            .map(
-              (p) => NavigationDestination(
-                icon: Icon(switch (p) {
-                  'Tìm phòng' => Icons.search,
-                  'Đã lưu' => Icons.favorite_border,
-                  'Lịch hẹn' => Icons.calendar_month_outlined,
-                  'Hóa đơn' => Icons.receipt_long_outlined,
-                  'Tòa nhà' => Icons.apartment_rounded,
-                  'Cá nhân' => Icons.person_outline,
-                  'Tài khoản' => Icons.people_outline,
-                  'Đánh giá' => Icons.star_outline,
-                  'Báo cáo' => Icons.flag_outlined,
-                  _ => Icons.home_work_outlined,
-                }),
-                label: p,
-              ),
-            )
-            .toList(),
+        floatingActionButton: s.role == 'landlord' && index == 0
+            ? FloatingActionButton.extended(
+                onPressed: busy ? null : () => edit(),
+                icon: const Icon(Icons.add),
+                label: const Text('Đăng phòng'),
+              )
+            : null,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: busy
+              ? null
+              : (v) {
+                  setState(() => index = v);
+                  if (v == 0 && roomDataDirty) {
+                    roomDataDirty = false;
+                    reload();
+                  }
+                },
+          destinations: pages
+              .map(
+                (p) => NavigationDestination(
+                  icon: Icon(switch (p) {
+                    'Tìm tòa nhà' => Icons.search,
+                    'Đã lưu' => Icons.favorite_border,
+                    'Lịch hẹn' => Icons.calendar_month_outlined,
+                    'Hóa đơn' => Icons.receipt_long_outlined,
+                    'Tòa nhà' => Icons.apartment_rounded,
+                    'Cá nhân' => Icons.person_outline,
+                    'Tài khoản' => Icons.people_outline,
+                    'Đánh giá' => Icons.star_outline,
+                    'Báo cáo' => Icons.flag_outlined,
+                    _ => Icons.home_work_outlined,
+                  }),
+                  label: p,
+                ),
+              )
+              .toList(),
+        ),
       ),
     );
   }

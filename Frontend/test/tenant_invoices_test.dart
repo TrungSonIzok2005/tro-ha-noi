@@ -11,6 +11,7 @@ import 'package:tro_hanoi/home_screen.dart';
 import 'package:tro_hanoi/models.dart';
 import 'package:tro_hanoi/room_widgets.dart';
 import 'package:tro_hanoi/tenant_invoices.dart';
+import 'package:tro_hanoi/tenant_building_discovery.dart';
 
 http.Response jsonResponse(String encoded, int status) => http.Response(
   encoded,
@@ -208,6 +209,12 @@ void main() {
           home: HomeScreen(session: session),
         ),
       );
+      await tester.pumpAndSettle();
+      expect(find.byType(RoomCard), findsNothing);
+      expect(find.byType(BuildingDiscoveryCard), findsOneWidget);
+      tester
+          .widget<BuildingDiscoveryCard>(find.byType(BuildingDiscoveryCard))
+          .onOpen();
       await tester.pumpAndSettle();
       final builtCards = tester
           .widgetList<RoomCard>(find.byType(RoomCard))

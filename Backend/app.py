@@ -97,7 +97,7 @@ def create_app(database=None):
         return row
 
     def room_row(room_id):
-        row = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id WHERE r.id=%s', (room_id,)).fetchone()
+        row = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name,b.address AS building_address,b.district AS building_district FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id WHERE r.id=%s', (room_id,)).fetchone()
         if row is None:
             raise ApiError('Không tìm thấy phòng.', 404)
         return row
@@ -112,7 +112,7 @@ def create_app(database=None):
 
     def room_json(row):
         rating = {'score': row['_rating'], 'total': row['_review_count']} if '_rating' in row else db().execute('SELECT AVG(r.stars * 1.0) score, COUNT(*) total FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.room_id=%s AND r.hidden=0 AND u.blocked=0', (row['id'],)).fetchone()
-        return {'buildingId': row.get('building_id') or '', 'buildingName': row.get('building_name') or '', 'roomNumber': row.get('room_number') or '', 'floor': row.get('floor'), 'id': row['id'], 'ownerId': row['owner_id'] or '', 'title': row['title'], 'district': row['district'], 'address': row['address'], 'price': row['price'], 'area': row['area'], 'description': row['description'], 'phone': row['phone'], 'features': json.loads(row['features']), 'available': bool(row['available']), 'owned': not bool(row['sample']), 'sample': bool(row['sample']), 'demo': bool(row['demo']), 'status': row['status'], 'reason': row['reason'], 'rating': float(rating['score'] or 0), 'reviewCount': rating['total']}
+        return {'buildingAddress': row.get('building_address') or '', 'buildingDistrict': row.get('building_district') or '', 'buildingId': row.get('building_id') or '', 'buildingName': row.get('building_name') or '', 'roomNumber': row.get('room_number') or '', 'floor': row.get('floor'), 'id': row['id'], 'ownerId': row['owner_id'] or '', 'title': row['title'], 'district': row['district'], 'address': row['address'], 'price': row['price'], 'area': row['area'], 'description': row['description'], 'phone': row['phone'], 'features': json.loads(row['features']), 'available': bool(row['available']), 'owned': not bool(row['sample']), 'sample': bool(row['sample']), 'demo': bool(row['demo']), 'status': row['status'], 'reason': row['reason'], 'rating': float(rating['score'] or 0), 'reviewCount': rating['total']}
 
     def room_fields(payload):
         title = text(payload, 'title', 5, 100)
@@ -263,7 +263,7 @@ def create_app(database=None):
             condition, arguments = '1=1', ()
         else:
             condition, arguments = "r.status='approved' AND (o.id IS NULL OR o.blocked=0)", ()
-        rows = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name,COALESCE(v.score,0) AS _rating,COALESCE(v.total,0) AS _review_count FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id LEFT JOIN users o ON o.id=r.owner_id LEFT JOIN (SELECT rv.room_id,AVG(rv.stars * 1.0) AS score,COUNT(*) AS total FROM reviews rv JOIN users ru ON ru.id=rv.user_id WHERE rv.hidden=0 AND ru.blocked=0 GROUP BY rv.room_id) v ON v.room_id=r.id WHERE ' + condition + ' ORDER BY r.created DESC', arguments).fetchall()
+        rows = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name,b.address AS building_address,b.district AS building_district,COALESCE(v.score,0) AS _rating,COALESCE(v.total,0) AS _review_count FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id LEFT JOIN users o ON o.id=r.owner_id LEFT JOIN (SELECT rv.room_id,AVG(rv.stars * 1.0) AS score,COUNT(*) AS total FROM reviews rv JOIN users ru ON ru.id=rv.user_id WHERE rv.hidden=0 AND ru.blocked=0 GROUP BY rv.room_id) v ON v.room_id=r.id WHERE ' + condition + ' ORDER BY r.created DESC', arguments).fetchall()
         return jsonify([room_json(r) for r in rows])
 
     @app.get('/rooms/<room_id>')

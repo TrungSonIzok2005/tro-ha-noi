@@ -32,6 +32,7 @@ class Room {
   final double rating;
   final int reviewCount;
   final String buildingId, buildingName, roomNumber;
+  final String buildingAddress, buildingDistrict;
   final int? floor;
   const Room({
     required this.id,
@@ -56,6 +57,8 @@ class Room {
     this.buildingName = '',
     this.roomNumber = '',
     this.floor,
+    this.buildingAddress = '',
+    this.buildingDistrict = '',
   });
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -80,6 +83,8 @@ class Room {
     'buildingName': buildingName,
     'roomNumber': roomNumber,
     'floor': floor,
+    'buildingAddress': buildingAddress,
+    'buildingDistrict': buildingDistrict,
   };
   factory Room.fromJson(Map<String, dynamic> j) => Room(
     id: j['id'] as String,
@@ -104,6 +109,8 @@ class Room {
     buildingName: j['buildingName'] as String? ?? '',
     roomNumber: j['roomNumber'] as String? ?? '',
     floor: j['floor'] as int?,
+    buildingAddress: j['buildingAddress'] as String? ?? '',
+    buildingDistrict: j['buildingDistrict'] as String? ?? '',
   );
 }
 

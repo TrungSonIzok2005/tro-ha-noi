@@ -47,6 +47,9 @@ class BuildingTests(unittest.TestCase):
         row = self.call('GET', f'/rooms/{room}', self.tenant).json
         self.assertEqual((row['buildingId'], row['roomNumber'], row['floor']), (b, '201', 2))
         self.assertEqual(row['buildingName'], 'Nha An Phu')
+        self.assertEqual(row['buildingAddress'], 'Dich Vong, Ha Noi')
+        self.assertEqual(row['buildingDistrict'], 'Cầu Giấy')
+        self.assertNotIn('notes', row)
         self.assertEqual(self.call('PUT', f'/rooms/{room}', self.owner, self.room_body).status_code, 200)
         self.assertEqual(self.call('GET', f'/rooms/{room}', self.owner).json['buildingId'], b)
         self.assertEqual(self.call('PUT', f'/landlord/buildings/{b}', self.owner, {**self.body(), 'floors': 1}).status_code, 409)

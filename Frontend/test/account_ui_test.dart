@@ -91,9 +91,30 @@ void main() {
     expect(find.text('Đăng phòng'), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'cau giay');
     await tester.pumpAndSettle();
-    expect(find.text('1 phòng'), findsOneWidget);
+    expect(find.text('1 tòa nhà / nhà trọ'), findsOneWidget);
+    final openBuilding = find.text('Xem phòng trong tòa');
+    for (
+      var i = 0;
+      i < 15 && openBuilding.hitTestable().evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(
+        find.byType(Scrollable).hitTestable().first,
+        const Offset(0, -180),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(openBuilding);
+    await tester.pumpAndSettle();
+    expect(find.text('1 phòng trống'), findsOneWidget);
     final save = find.widgetWithIcon(IconButton, Icons.favorite_border).first;
-    await tester.ensureVisible(save);
+    for (var i = 0; i < 15 && save.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(
+        find.byType(Scrollable).hitTestable().first,
+        const Offset(0, -180),
+      );
+      await tester.pumpAndSettle();
+    }
     await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();

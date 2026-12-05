@@ -5,7 +5,20 @@ Mã Flutter dùng chung cho Android và iOS.
 Web quản lý nằm tại [Web/](Web/README.md), phục vụ bởi Backend ở `/web/`.
 Web hoạt động độc lập với lệnh `flutter run` và dùng chung dữ liệu với app.
 
-## Tòa nhà trên app (1.0.5)
+## Tìm tòa nhà trước, chọn phòng sau (1.0.6)
+
+Tài khoản sinh viên/người lao động mở tab **Tìm tòa nhà**, tìm theo tên tòa, địa chỉ hoặc khu vực,
+sau đó chọn **Xem phòng trong tòa**. Danh sách đầu tiên hiển thị số phòng trống, giá từ và địa chỉ;
+bước tiếp theo chỉ hiển thị các phòng trống của tòa đã chọn, có tìm số phòng/tầng, lưu yêu thích,
+xem chi tiết, đánh giá và đặt lịch như trước. Nút quay lại giữ tìm kiếm và bộ lọc ban đầu.
+
+Bộ lọc giá/diện tích/tiện ích phải cùng khớp một phòng còn trống; tòa không có phòng phù hợp không xuất hiện.
+Chỉ các tin đã duyệt và còn phòng từ API công khai được dùng để dựng danh sách.
+Phòng chưa được chủ trọ gắn tòa vẫn được gom theo chủ trọ, địa chỉ và khu vực thành nhóm nhà trọ;
+đây chỉ là cách hiển thị, không tạo/sửa tòa hoặc chuyển phòng trong database.
+Mã gom nhóm và thẻ hiển thị ở `lib/tenant_building_discovery.dart`; không gọi API quản lý riêng của chủ trọ.
+
+## Quản lý tòa nhà dành cho chủ trọ (1.0.5)
 
 Tài khoản chủ trọ có tab **Tòa nhà**: tạo/sửa/xóa tòa trống, xem sơ đồ theo tầng,
 lọc phòng trống/đang thuê/tạm ngừng, thêm phòng mới hoặc gắn phòng đã có.

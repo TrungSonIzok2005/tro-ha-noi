@@ -36,7 +36,8 @@ Các trang và tài nguyên tĩnh `/web/` được phục vụ công khai; dữ 
 
 `POST /rooms` và `PUT /rooms/:id` nhận thêm các trường vị trí trên trong cùng giao dịch.
 Nếu không gửi `buildingId`, vị trí hiện tại được giữ để tương thích APK cũ.
-Danh sách/chi tiết phòng trả thêm `buildingId`, `buildingName`, `roomNumber`, `floor`.
+Danh sách/chi tiết phòng trả thêm `buildingId`, `buildingName`, `buildingAddress`, `buildingDistrict`, `roomNumber`, `floor`.
+Địa chỉ/khu vực tòa dùng cho tìm kiếm tòa trên app; không trả ghi chú hoặc hồ sơ quản lý riêng của chủ trọ.
 Số phòng không trùng trong cùng một tòa (không phân biệt hoa thường); có thể trùng ở hai tòa khác nhau.
 Phòng trống = `available=true` và không có lượt thuê `active`. Lượt thuê còn mở, kể cả quá hạn/chưa đến ngày vào,
 vẫn giữ phòng. Phòng tạm ngừng = `available=false` và không có lượt thuê mở. Trạng thái duyệt tin độc lập với việc trống phòng.
