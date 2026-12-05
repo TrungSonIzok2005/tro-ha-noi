@@ -84,6 +84,7 @@ class _TenantAssistantScreenState extends State<TenantAssistantScreen> {
               'message': question,
               'history': history,
               'allowAi': allowAi,
+              'aiProvider': status!['mode'] ?? 'gemini',
             })
             as Map,
       );
@@ -160,6 +161,8 @@ class _TenantAssistantScreenState extends State<TenantAssistantScreen> {
             Text(
               mine
                   ? 'Bạn'
+                  : m['mode'] == 'groq'
+                  ? 'Tư vấn · Groq AI'
                   : m['mode'] == 'gemini'
                   ? 'Tư vấn · Gemini AI'
                   : 'Tư vấn · Dữ liệu ứng dụng',
@@ -244,7 +247,9 @@ class _TenantAssistantScreenState extends State<TenantAssistantScreen> {
                       if (status!['ai_configured'] == true)
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Cho phép tư vấn bằng Gemini AI'),
+                          title: Text(
+                            'Cho phép tư vấn bằng ${status!['provider_label'] ?? 'Gemini'} AI',
+                          ),
                           subtitle: Text(status!['disclosure'] as String),
                           value: allowAi,
                           onChanged: busy

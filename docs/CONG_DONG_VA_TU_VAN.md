@@ -1,4 +1,4 @@
-# Kiểm duyệt cộng đồng và tư vấn cho người thuê — 1.0.7+8
+# Kiểm duyệt cộng đồng và tư vấn cho người thuê — 1.0.8+9
 
 ## Đang hoạt động khi chưa có khóa AI
 
@@ -34,21 +34,30 @@ Hạn chế áp dụng cho đăng/sửa tin, tên tòa, đánh giá và phản h
 
 ## Bật mô hình AI thật sau này
 
-Adapter hiện hỗ trợ Google Gemini. Không có khóa nên chưa kiểm chứng gọi mô hình thật; đã kiểm thử giao thức bằng phản hồi giả lập và đường dự phòng khi lỗi. Tạo khóa trong [Google AI Studio](https://aistudio.google.com/apikey), kiểm tra mô hình hiện còn khả dụng và hỗ trợ [structured output](https://ai.google.dev/gemini-api/docs/structured-output). Hạn mức và cách nhà cung cấp sử dụng dữ liệu phụ thuộc gói; xem [bảng giá và chính sách dữ liệu hiện tại](https://ai.google.dev/gemini-api/docs/pricing).
+Adapter hỗ trợ Groq và Google Gemini. Lần thử Gemini từ Render đã gặp điều kiện khu vực/gói miễn phí (`region_unavailable`); có thể chọn Groq cho môi trường này. Chỉ chuyển sang mô hình thật khi đã đặt khóa máy chủ và kiểm tra câu trả lời có `ai_used=true`, `mode=groq` hoặc `mode=gemini`. Có cấu hình chưa đồng nghĩa gọi mô hình thành công.
+
+Groq: tạo khóa tại [Groq Console](https://console.groq.com/keys), chọn mô hình hỗ trợ [Strict Structured Outputs](https://console.groq.com/docs/structured-outputs). Cấu hình đề xuất hiện tại là `openai/gpt-oss-20b`; kiểm tra [hạn mức tài khoản](https://console.groq.com/docs/rate-limits) vì gói Free có giới hạn yêu cầu và token. Groq là nhà cung cấp API của mô hình này; không cần khóa OpenAI.
 
 Chỉ đặt trong Backend/.env khi chạy local hoặc Render → service → Environment khi chạy online:
 
 ```dotenv
-GEMINI_API_KEY=<khoa-cua-ban>
-AI_MODEL=<ten-mo-hinh-dang-ho-tro-JSON>
+AI_PROVIDER=groq
+GROQ_API_KEY=<khoa-Groq-cua-ban>
+AI_MODEL=openai/gpt-oss-20b
 AI_MODERATION_ENABLED=1
 ```
 
-Không thêm dấu `< >`, không đưa khóa vào Git, APK hoặc web. Giữ AI_MODERATION_ENABLED=0 nếu chưa đồng ý gửi nội dung công khai của người dùng tới nhà cung cấp. Bật biến này có nghĩa chủ hệ thống cho phép phân tích nội dung công khai, cần thông báo điều này trong chính sách riêng tư trước khi dùng với người thật. Gemini vẫn chỉ gắn cờ, không xác nhận hay xử phạt.
+Không thêm dấu `< >` hoặc ngoặc kép trong giá trị Environment trên Render. Giữ nguyên các biến MySQL. Có thể giữ khóa Gemini cũ: `AI_PROVIDER=groq` chỉ dùng `GROQ_API_KEY`, không tự chuyển câu hỏi sang một nhà cung cấp khác khi lỗi. Khóa không đưa vào Git, APK hoặc web. Giữ AI_MODERATION_ENABLED=0 nếu chưa đồng ý gửi nội dung công khai của người dùng tới nhà cung cấp. Bật biến này có nghĩa chủ hệ thống cho phép phân tích nội dung công khai, cần thông báo điều này trong chính sách riêng tư trước khi dùng với người thật. AI vẫn chỉ gắn cờ, không xác nhận hay xử phạt.
 
-Chatbot yêu cầu người thuê bật **Cho phép tư vấn bằng Gemini AI** trước khi gửi câu hỏi/lịch sử gần nhất và dữ liệu phòng công khai. Mặc định tắt; không gửi thông tin phiên, hồ sơ thuê hoặc hóa đơn riêng. Có che một số số điện thoại/email, nhưng không thể bảo đảm tự phát hiện mọi dữ liệu riêng tư người dùng nhập. Không nhập OTP, mật khẩu hoặc thông tin ngân hàng. Tối đa 6 tin lịch sử mỗi yêu cầu, 1.000 ký tự câu hỏi, 8 tin/phút và 60 tin/ngày/tài khoản.
+Nếu chọn Gemini: `AI_PROVIDER=gemini`, `GEMINI_API_KEY=<khóa>`, `AI_MODEL=<mô hình hỗ trợ JSON>`. Tạo khóa trong [Google AI Studio](https://aistudio.google.com/apikey); xem [giá và điều kiện dữ liệu](https://ai.google.dev/gemini-api/docs/pricing). Không phải mọi tài khoản/vùng/mô hình đều dùng được Free tier.
 
-Nhà cung cấp có thời hạn chờ 15 giây, giới hạn kích thước đáp án và kiểm tra JSON. Mã phòng gợi ý chỉ được lấy từ danh sách máy chủ đã lọc; khóa luôn chỉ ở máy chủ. Nếu hết hạn mức/lỗi/JSON không hợp lệ, dùng quy tắc hoặc hướng dẫn/dữ liệu dự phòng, hiển thị rõ chế độ. Kết quả dự phòng được lưu theo lần phân tích đó; sửa nội dung hoặc đổi cấu hình mô hình sẽ tạo lần phân tích mới, không tự nhân đôi số vi phạm.
+Chatbot hiển thị tên nhà cung cấp đang chọn và yêu cầu người thuê bật **Cho phép tư vấn bằng Groq AI** (hoặc Gemini) trước khi gửi câu hỏi/lịch sử gần nhất và dữ liệu phòng công khai. Mặc định tắt; không gửi thông tin phiên, hồ sơ thuê hoặc hóa đơn riêng. Request mang nhà cung cấp đã đồng ý; nếu máy chủ đổi nhà cung cấp trong lúc màn hình đang mở, câu hỏi chỉ được xử lý bằng dữ liệu/FAQ cho đến khi người thuê mở lại màn hình và đồng ý. APK 1.0.7 trở về trước không được tự gửi câu hỏi sang Groq dù đã bật đồng ý Gemini.
+
+Có che một số số điện thoại/email, nhưng không thể bảo đảm tự phát hiện mọi dữ liệu riêng tư người dùng nhập. Không nhập OTP, mật khẩu hoặc thông tin ngân hàng. Tối đa 6 tin lịch sử mỗi yêu cầu, 1.000 ký tự câu hỏi, 8 tin/phút và 60 tin/ngày/tài khoản. Xem [cách Groq xử lý dữ liệu](https://console.groq.com/docs/your-data) và các lựa chọn Data Controls của tài khoản.
+
+Nhà cung cấp có thời hạn chờ 15 giây, giới hạn kích thước đáp án và kiểm tra JSON. Groq dùng JSON Schema strict; vẫn kiểm tra phía máy chủ rằng mã phòng chỉ lấy từ danh sách đã lọc. Chỉ lấy đáp án cuối, không đưa trường suy luận ra giao diện. Khóa luôn chỉ ở máy chủ. Nếu hết hạn mức/lỗi/JSON không hợp lệ, dùng quy tắc hoặc hướng dẫn/dữ liệu dự phòng, hiển thị rõ chế độ. `ai_error` chỉ chứa mã lỗi thuộc danh sách cố định, không có nội dung lỗi thô, URL chứa khóa hay khóa API.
+
+Quét nền Groq nghỉ 15 giây sau mỗi công việc để dành hạn mức cho chatbot; nhiều nội dung có thể cần vài chục phút để hoàn tất. Các công việc chưa xử lý của cấu hình cũ được thay thế, bằng chứng đã duyệt được giữ nguyên. Kết quả dự phòng được lưu theo lần phân tích đó; sửa nội dung hoặc đổi cấu hình mô hình sẽ tạo lần phân tích mới, không tự nhân đôi số vi phạm.
 
 ## Vận hành và kiểm thử
 

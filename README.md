@@ -14,7 +14,7 @@ Backend chạy trên Render, database TiDB Cloud Starter tương thích MySQL; c
 VS Code và Backend local. Gói Render Free có thời gian chờ khi thức dậy sau lúc không sử dụng.
 Tài khoản cloud có mật khẩu ngẫu nhiên riêng, lưu trong `Database/data/cloud-demo-accounts.json`
 trên máy phát triển (bị loại khỏi Git); mật khẩu demo local bên dưới không áp dụng cho cloud.
-APK thử nghiệm 1.0.7+8 trên LDPlayer dùng API online, có kiểm duyệt cộng đồng và tư vấn người thuê. APK release chia sẻ ở `PhatHanh/Tro-Ha-Noi-1.0.7.apk`.
+APK thử nghiệm 1.0.8+9 trên LDPlayer dùng API online, có kiểm duyệt cộng đồng và tư vấn người thuê với Groq/Gemini. APK release chia sẻ ở `PhatHanh/Tro-Ha-Noi-1.0.8.apk`.
 Credit Team Jutipier424 xuất hiện cuối web; trên app, xem nút thông tin ở góc màn hình đăng nhập hoặc mục Cá nhân.
 Xem [hướng dẫn triển khai](docs/PHAT_HANH.md) để build lại APK và cấu hình thiết bị khác.
 
@@ -30,7 +30,7 @@ Tất cả tài khoản có hồ sơ và đổi mật khẩu. Vai trò được 
 
 ## Cộng đồng và tư vấn người thuê
 
-Quản trị viên có hàng đợi gắn cờ, bằng chứng, xác nhận/bác bỏ, ngưỡng hạn chế đăng và xử lý giải trình. Người dùng nhận thông báo riêng; người thuê có nút Tư vấn trọ. Chưa có khóa AI nên hiện dùng quy tắc và dữ liệu/FAQ, adapter Gemini sẵn sàng cấu hình phía máy chủ. Xem [cách dùng, ngưỡng xử lý và bật AI](docs/CONG_DONG_VA_TU_VAN.md).
+Quản trị viên có hàng đợi gắn cờ, bằng chứng, xác nhận/bác bỏ, ngưỡng hạn chế đăng và xử lý giải trình. Người dùng nhận thông báo riêng; người thuê có nút Tư vấn trọ. Hỗ trợ Groq và Gemini bằng khóa chỉ lưu ở máy chủ; dùng dữ liệu/FAQ và quy tắc khi chưa bật AI hoặc nhà cung cấp lỗi. Giao diện hiển thị đúng nhà cung cấp và cần sự đồng ý tương ứng của người thuê. Xem [cách dùng, ngưỡng xử lý và bật AI](docs/CONG_DONG_VA_TU_VAN.md).
 
 ## Chạy ngay trên máy đang phát triển
 

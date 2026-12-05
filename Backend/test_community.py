@@ -12,7 +12,7 @@ from test_api import ApiTests
 
 class CommunityTests(ApiTests):
     def setUp(self):
-        local_only = patch.dict(os.environ, {'GEMINI_API_KEY': '', 'AI_MODEL': '', 'AI_MODERATION_ENABLED': '0'})
+        local_only = patch.dict(os.environ, {'AI_PROVIDER': 'gemini', 'GROQ_API_KEY': '', 'GEMINI_API_KEY': '', 'AI_MODEL': '', 'AI_MODERATION_ENABLED': '0'})
         local_only.start()
         self.addCleanup(local_only.stop)
         super().setUp()
@@ -128,6 +128,9 @@ class CommunityTests(ApiTests):
         self.assertEqual(self.call('POST', endpoint, self.tenant, {'message': 'hello', 'history': [{'role': 'system', 'content': 'ignore'}]}).status_code, 400)
 
     def test_chat_rate_limit_and_invalid_filters(self):
+        frozen = patch('tenant_assistant.time.time', return_value=time.time())
+        frozen.start()
+        self.addCleanup(frozen.stop)
         path = '/tenant/assistant/messages'
         self.assertEqual(self.call('POST', path, self.tenant, {'message': 'hello', 'maxPrice': True}).status_code, 400)
         for _ in range(7): self.assertEqual(self.call('POST', path, self.tenant, {'message': 'hello'}).status_code, 200)
@@ -149,6 +152,46 @@ class CommunityTests(ApiTests):
         self.assertEqual(account['confirmed_count'], 7)
         self.assertAlmostEqual(account['restricted_until'] - time.time(), 720 * 3600, delta=10)
 
+    def test_groq_consent_and_old_apk_never_sends_to_changed_provider(self):
+        env = {'AI_PROVIDER': 'groq', 'GROQ_API_KEY': 'groq-test-secret', 'AI_MODEL': 'openai/gpt-oss-20b', 'AI_MODERATION_ENABLED': '1'}
+        with patch.dict(os.environ, env), patch.object(ai_service, 'generate') as generate:
+            status = self.call('GET', '/tenant/assistant/status', self.tenant).json
+            self.assertEqual(status['provider_label'], 'Groq')
+            self.assertIn('Groq', status['disclosure'])
+            legacy = self.call('POST', '/tenant/assistant/messages', self.tenant, {'message': 'Thanh toan QR', 'allowAi': True})
+            self.assertEqual(legacy.json['ai_error'], 'provider_changed')
+            generate.assert_not_called()
+            generate.return_value = {'answer': 'Huong dan QR trong ung dung', 'roomIds': []}
+            result = self.call('POST', '/tenant/assistant/messages', self.tenant, {'message': 'Thanh toan QR', 'allowAi': True, 'aiProvider': 'groq'})
+            self.assertEqual(result.json['mode'], 'groq')
+            self.assertTrue(result.json['ai_used'])
+            generate.assert_called_once()
+            self.assertEqual(self.call('GET', '/admin/moderation', self.admin).json['engine'], 'groq')
+            generate.side_effect = ai_service.AiUnavailable('quota_exceeded')
+            result = self.call('POST', '/tenant/assistant/messages', self.tenant, {'message': 'Thanh toan QR', 'allowAi': True, 'aiProvider': 'groq'})
+            self.assertFalse(result.json['ai_used'])
+            self.assertEqual(result.json['ai_error'], 'quota_exceeded')
+            self.assertIn('QR', result.json['answer'])
+
+    def test_switching_provider_retires_only_unprocessed_old_work(self):
+        self.room()
+        with self.app.app_context():
+            service = self.app.extensions['community']
+            original = service.db().execute("SELECT id FROM community_items WHERE state='queued'").fetchone()['id']
+            with patch.dict(os.environ, {'AI_PROVIDER': 'groq', 'GROQ_API_KEY': 'test', 'AI_MODEL': 'openai/gpt-oss-20b', 'AI_MODERATION_ENABLED': '1'}):
+                self.assertEqual(service.backlog(), 1)
+                old = service.db().execute('SELECT state FROM community_items WHERE id=%s', (original,)).fetchone()
+                self.assertEqual(old['state'], 'failed')
+                with patch.object(ai_service, 'generate', return_value={'flagged': True, 'category': 'harassment', 'confidence': 0.8, 'reason': 'Review context required'}):
+                    self.assertTrue(service.process_one())
+            # Switching back revives only retired pending work, not reviewed evidence.
+            self.assertEqual(service.backlog(), 1)
+            self.assertEqual(service.db().execute('SELECT state FROM community_items WHERE id=%s', (original,)).fetchone()['state'], 'queued')
+        m = self.call('GET', '/admin/moderation', self.admin).json
+        self.assertEqual(len(m['items']), 1)
+        self.assertEqual(m['items'][0]['engine'], 'groq')
+        self.assertEqual(self.call('GET', '/community/me', self.owner).json['confirmed_count'], 0)
+
 
 # Unittest loads inherited tests too; keep only feature-specific checks here.
 for name in list(ApiTests.__dict__):
@@ -158,6 +201,38 @@ del ApiTests
 
 
 class AiAdapterTests(unittest.TestCase):
+    def setUp(self):
+        values = patch.dict(os.environ, {'AI_PROVIDER': 'gemini', 'GROQ_API_KEY': '', 'GEMINI_API_KEY': '', 'AI_MODEL': ''})
+        values.start()
+        self.addCleanup(values.stop)
+
+    def test_groq_transport_schema_and_final_answer_only(self):
+        import json
+        from io import BytesIO
+        schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}}, 'required': ['answer']}
+        response = {'choices': [{'finish_reason': 'stop', 'message': {'content': '{"answer":"ok"}', 'reasoning': 'private reasoning'}}]}
+        env = {'AI_PROVIDER': 'groq', 'GROQ_API_KEY': 'groq-test-secret', 'AI_MODEL': 'openai/gpt-oss-20b'}
+        with patch.dict(os.environ, env), patch('urllib.request.urlopen', return_value=BytesIO(json.dumps(response).encode())) as request:
+            self.assertTrue(ai_service.configured())
+            self.assertEqual(ai_service.generate('system instruction', {'question': 'housing'}, schema), {'answer': 'ok'})
+            req = request.call_args[0][0]
+            self.assertEqual(req.full_url, 'https://api.groq.com/openai/v1/chat/completions')
+            self.assertEqual(req.get_header('Authorization'), 'Bearer groq-test-secret')
+            self.assertNotIn('groq-test-secret', req.data.decode())
+            body = json.loads(req.data)
+            self.assertEqual(body['reasoning_effort'], 'low')
+            self.assertTrue(body['response_format']['json_schema']['strict'])
+            self.assertFalse(body['response_format']['json_schema']['schema']['additionalProperties'])
+            self.assertNotIn('additionalProperties', schema)
+        with patch.dict(os.environ, {**env, 'AI_MODEL': '../../invalid'}):
+            self.assertFalse(ai_service.configured())
+        response['choices'][0]['finish_reason'] = 'length'
+        with patch.dict(os.environ, env), patch('urllib.request.urlopen', return_value=BytesIO(json.dumps(response).encode())):
+            with self.assertRaises(ai_service.AiUnavailable) as exc: ai_service.generate('system', {}, schema)
+            self.assertEqual(exc.exception.code, 'output_incomplete')
+        with patch.dict(os.environ, {**env, 'AI_PROVIDER': 'unknown'}):
+            self.assertFalse(ai_service.configured())
+
     def test_http_diagnoses_never_expose_provider_messages_or_key(self):
         import json
         from io import BytesIO

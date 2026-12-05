@@ -392,8 +392,8 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                 Text(c['reason'] as String),
                 const SizedBox(height: 8),
                 Text(
-                  c['engine'] == 'gemini'
-                      ? 'Gợi ý từ Gemini; cần người kiểm duyệt xác nhận.'
+                  ['groq', 'gemini'].contains(c['engine'])
+                      ? 'Gợi ý từ ${c['engine'] == 'groq' ? 'Groq' : 'Gemini'}; cần người kiểm duyệt xác nhận.'
                       : 'Phát hiện theo quy tắc; chưa phải kết luận vi phạm.',
                 ),
                 Text(
@@ -508,8 +508,8 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                         ),
                       ),
                     Text(
-                      data?['engine'] == 'gemini'
-                          ? 'Quét bằng Gemini · quản trị viên xác nhận'
+                      ['groq', 'gemini'].contains(data?['engine'])
+                          ? 'Quét bằng ${data?['engine'] == 'groq' ? 'Groq' : 'Gemini'} · quản trị viên xác nhận'
                           : 'Đang phát hiện theo quy tắc · chưa bật mô hình AI',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),

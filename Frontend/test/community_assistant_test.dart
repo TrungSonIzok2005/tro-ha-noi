@@ -72,6 +72,8 @@ void main() {
       if (req.url.path.endsWith('/status')) {
         return ok({
           'ai_configured': true,
+          'mode': 'groq',
+          'provider_label': 'Groq',
           'suggestions': ['Tìm phòng'],
           'disclosure': 'Câu hỏi gửi đến nhà cung cấp AI.',
         });
@@ -80,7 +82,7 @@ void main() {
       return ok({
         'answer': 'Tư vấn từ AI.',
         'rooms': [],
-        'mode': 'gemini',
+        'mode': 'groq',
         'notice': 'Kiểm tra lại thông tin.',
       });
     });
@@ -100,7 +102,8 @@ void main() {
     await tester.tap(find.text('Tìm phòng'));
     await tester.pumpAndSettle();
     expect(body?['allowAi'], true);
-    expect(find.text('Tư vấn · Gemini AI'), findsOneWidget);
+    expect(body?['aiProvider'], 'groq');
+    expect(find.text('Tư vấn · Groq AI'), findsOneWidget);
   });
 
   testWidgets(
