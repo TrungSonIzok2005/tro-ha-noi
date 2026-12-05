@@ -24,6 +24,25 @@ Các trang và tài nguyên tĩnh `/web/` được phục vụ công khai; dữ 
 | PUT `/admin/reviews/:id` | Body `hidden`: boolean |
 | PUT `/admin/reports/:id` | Body `resolution`, đóng báo cáo |
 
+## Tòa nhà và vị trí phòng — chỉ chủ trọ sở hữu
+
+| Phương thức / đường dẫn | Nội dung |
+| --- | --- |
+| GET `/landlord/buildings` | Các tòa của chủ trọ, kèm `total_rooms`, `vacant_rooms`, `occupied_rooms`, `unavailable_rooms` |
+| POST `/landlord/buildings` | Tạo tòa: `name`, `district`, `address`, `floors` (1–99), `notes` tùy chọn |
+| PUT `/landlord/buildings/:id` | Sửa tòa; không giảm số tầng xuống dưới tầng đang có phòng |
+| DELETE `/landlord/buildings/:id` | Chỉ xóa tòa không còn phòng; không xóa dây chuyền phòng/hóa đơn |
+| PUT `/landlord/rooms/:id/location` | Gắn/chuyển phòng: `buildingId`, `roomNumber` (1–20 ký tự), `floor`; `buildingId: ""` để gỡ khỏi tòa |
+
+`POST /rooms` và `PUT /rooms/:id` nhận thêm các trường vị trí trên trong cùng giao dịch.
+Nếu không gửi `buildingId`, vị trí hiện tại được giữ để tương thích APK cũ.
+Danh sách/chi tiết phòng trả thêm `buildingId`, `buildingName`, `roomNumber`, `floor`.
+Số phòng không trùng trong cùng một tòa (không phân biệt hoa thường); có thể trùng ở hai tòa khác nhau.
+Phòng trống = `available=true` và không có lượt thuê `active`. Lượt thuê còn mở, kể cả quá hạn/chưa đến ngày vào,
+vẫn giữ phòng. Phòng tạm ngừng = `available=false` và không có lượt thuê mở. Trạng thái duyệt tin độc lập với việc trống phòng.
+Gắn/chuyển phòng không sửa địa chỉ tin đăng, kết quả duyệt, hợp đồng, người ở, hóa đơn hoặc thanh toán.
+Quản trị viên và người thuê không truy cập API quản lý tòa nhà.
+
 ## Quản lý thuê và thu tiền — chỉ `landlord`, chỉ dữ liệu phòng mình sở hữu
 
 | Phương thức / đường dẫn | Nội dung |

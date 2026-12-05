@@ -56,6 +56,17 @@ Mật khẩu MySQL đã được tạo ngẫu nhiên và lưu trong các file c�
 
 ## Dữ liệu demo đã nạp
 
+Demo tòa nhà được nạp riêng **sau** demo tài khoản bằng:
+
+```bat
+Backend\.venv\Scripts\python Backend\demo_buildings.py
+```
+
+Thêm 6 tòa, 48 phòng theo tầng, 18 lượt thuê, 36 người ở, 36 hóa đơn, 18 phiếu thu,
+12 đánh giá và 6 lịch hẹn. Chủ Minh sở hữu 4 tòa, chủ Lan 2 tòa. Chạy lại không nhân bản,
+không ghi đè chỉnh sửa hoặc mật khẩu. Không có QR ngân hàng thật được tạo trong bộ demo.
+Hai bảng `buildings`, `building_rooms` được tạo tự động khi khởi động; các phòng cũ vẫn hoạt động.
+
 Demo thuê và hóa đơn dành cho tab Hóa đơn trên app được nạp riêng bằng:
 
 ```bat

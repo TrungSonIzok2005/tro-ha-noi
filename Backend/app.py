@@ -97,7 +97,7 @@ def create_app(database=None):
         return row
 
     def room_row(room_id):
-        row = db().execute('SELECT * FROM rooms WHERE id=%s', (room_id,)).fetchone()
+        row = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id WHERE r.id=%s', (room_id,)).fetchone()
         if row is None:
             raise ApiError('Không tìm thấy phòng.', 404)
         return row
@@ -112,7 +112,7 @@ def create_app(database=None):
 
     def room_json(row):
         rating = {'score': row['_rating'], 'total': row['_review_count']} if '_rating' in row else db().execute('SELECT AVG(r.stars * 1.0) score, COUNT(*) total FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.room_id=%s AND r.hidden=0 AND u.blocked=0', (row['id'],)).fetchone()
-        return {'id': row['id'], 'ownerId': row['owner_id'] or '', 'title': row['title'], 'district': row['district'], 'address': row['address'], 'price': row['price'], 'area': row['area'], 'description': row['description'], 'phone': row['phone'], 'features': json.loads(row['features']), 'available': bool(row['available']), 'owned': not bool(row['sample']), 'sample': bool(row['sample']), 'demo': bool(row['demo']), 'status': row['status'], 'reason': row['reason'], 'rating': float(rating['score'] or 0), 'reviewCount': rating['total']}
+        return {'buildingId': row.get('building_id') or '', 'buildingName': row.get('building_name') or '', 'roomNumber': row.get('room_number') or '', 'floor': row.get('floor'), 'id': row['id'], 'ownerId': row['owner_id'] or '', 'title': row['title'], 'district': row['district'], 'address': row['address'], 'price': row['price'], 'area': row['area'], 'description': row['description'], 'phone': row['phone'], 'features': json.loads(row['features']), 'available': bool(row['available']), 'owned': not bool(row['sample']), 'sample': bool(row['sample']), 'demo': bool(row['demo']), 'status': row['status'], 'reason': row['reason'], 'rating': float(rating['score'] or 0), 'reviewCount': rating['total']}
 
     def room_fields(payload):
         title = text(payload, 'title', 5, 100)
@@ -137,6 +137,9 @@ def create_app(database=None):
 
     def audit(actor, action, target):
         db().execute('INSERT INTO audit(actor,action,target,created) VALUES (%s,%s,%s,%s)', (actor['id'], action, target, now()))
+
+    from buildings import register_buildings
+    assign_room_location = register_buildings(app, db, user, data, text, uid, now, ApiError, DISTRICTS, audit)
 
     def limit_auth():
         # Shared by worker threads via MySQL; no trusting client forwarded-IP headers.
@@ -260,7 +263,7 @@ def create_app(database=None):
             condition, arguments = '1=1', ()
         else:
             condition, arguments = "r.status='approved' AND (o.id IS NULL OR o.blocked=0)", ()
-        rows = db().execute('SELECT r.*,COALESCE(v.score,0) AS _rating,COALESCE(v.total,0) AS _review_count FROM rooms r LEFT JOIN users o ON o.id=r.owner_id LEFT JOIN (SELECT rv.room_id,AVG(rv.stars * 1.0) AS score,COUNT(*) AS total FROM reviews rv JOIN users ru ON ru.id=rv.user_id WHERE rv.hidden=0 AND ru.blocked=0 GROUP BY rv.room_id) v ON v.room_id=r.id WHERE ' + condition + ' ORDER BY r.created DESC', arguments).fetchall()
+        rows = db().execute('SELECT r.*,br.building_id,br.room_number,br.floor,b.name AS building_name,COALESCE(v.score,0) AS _rating,COALESCE(v.total,0) AS _review_count FROM rooms r LEFT JOIN building_rooms br ON br.room_id=r.id LEFT JOIN buildings b ON b.id=br.building_id LEFT JOIN users o ON o.id=r.owner_id LEFT JOIN (SELECT rv.room_id,AVG(rv.stars * 1.0) AS score,COUNT(*) AS total FROM reviews rv JOIN users ru ON ru.id=rv.user_id WHERE rv.hidden=0 AND ru.blocked=0 GROUP BY rv.room_id) v ON v.room_id=r.id WHERE ' + condition + ' ORDER BY r.created DESC', arguments).fetchall()
         return jsonify([room_json(r) for r in rows])
 
     @app.get('/rooms/<room_id>')
@@ -272,8 +275,10 @@ def create_app(database=None):
     @app.post('/rooms')
     def create_room():
         actor = user('landlord')
-        fields, identity = room_fields(data()), uid()
+        payload, identity = data(), uid()
+        fields = room_fields(payload)
         db().execute('INSERT INTO rooms(id,owner_id,title,district,address,price,area,description,phone,features,available,created) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)', (identity, actor['id'], *fields, now()))
+        assign_room_location(identity, actor, payload)
         db().commit()
         return jsonify(room_json(room_row(identity))), 201
 
@@ -282,9 +287,11 @@ def create_app(database=None):
         actor, row = user('landlord'), room_row(room_id)
         if row['owner_id'] != actor['id']:
             raise ApiError('Bạn chỉ được sửa tin của mình.', 403)
-        fields = room_fields(data())
+        payload = data()
+        fields = room_fields(payload)
         guard_rental_availability(room_id, fields[-1])
         db().execute("UPDATE rooms SET title=%s,district=%s,address=%s,price=%s,area=%s,description=%s,phone=%s,features=%s,available=%s,status='pending',reason='' WHERE id=%s", (*fields, room_id))
+        assign_room_location(room_id, actor, payload)
         db().commit()
         return jsonify(room_json(room_row(room_id)))
 

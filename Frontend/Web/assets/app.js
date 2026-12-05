@@ -1,6 +1,7 @@
 import {ROLE_LABEL, NAV, STATUS, DISTRICTS, AMENITIES, escapeHtml as e, money, dateTime, canAccess, bookingActions, filterRows, csv} from './core.mjs';
 import {createRentalUI} from './rentals.mjs';
 import {createQrPaymentUI} from './qr-payments.mjs';
+import {createBuildingUI} from './buildings.mjs';
 
 const $ = selector => document.querySelector(selector);
 const root = $('#app');
@@ -51,6 +52,8 @@ const thumb = (index = 0) => `<span class="room-thumb variant-${index % 3}" aria
 const rentalUI = createRentalUI({state, button, badge, field, heading, empty, table, select, openDialog, api, mutate, renderContent, icon, toast});
 const qrUI = createQrPaymentUI({state, button, field, heading, empty, table, openDialog, api, mutate, renderContent});
 
+const buildingUI = createBuildingUI({state, button, field, heading, empty, openDialog, api, mutate, renderContent, roomEditor, icon});
+
 function toast(message, error = false) {
   clearTimeout(toastTimer);
   const element = $('#toast');
@@ -60,6 +63,7 @@ function toast(message, error = false) {
   toastTimer = setTimeout(() => { element.hidden = true; }, 5500);
 }
 function clearSession() {
+  buildingUI.reset();
   state.token = null; state.user = null; state.data = {}; state.resourceTimes = {}; state.refreshing = false; loadVersion++;
   clearTimeout(searchTimer); resourceRequests.clear();
   try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* No stored token to clear. */ }
@@ -123,23 +127,24 @@ function renderShell() {
 function endpoints() {
   return state.user.role === 'admin'
     ? {rooms: '/rooms?scope=all', users: '/admin/users', reviews: '/reviews', reports: '/reports', bookings: '/bookings', stats: '/admin/stats'}
-    : {rooms: '/rooms?scope=mine', bookings: '/bookings', reviews: '/reviews?scope=mine', reports: '/reports', leases: '/landlord/leases', invoices: '/landlord/invoices', paymentProfile: '/landlord/payment-profile', transfers: '/landlord/transfer-requests'};
+    : {buildings: '/landlord/buildings', rooms: '/rooms?scope=mine', bookings: '/bookings', reviews: '/reviews?scope=mine', reports: '/reports', leases: '/landlord/leases', invoices: '/landlord/invoices', paymentProfile: '/landlord/payment-profile', transfers: '/landlord/transfer-requests'};
 }
 function pageResources() {
   if (!state.user) return [];
   const admin = state.user.role === 'admin';
-  return ({overview: admin ? ['rooms', 'reports', 'stats'] : ['rooms', 'bookings', 'leases', 'invoices'], rooms: admin ? ['rooms', 'users'] : ['rooms', 'leases'], users: ['users'], reviews: ['reviews'], reports: ['reports'], bookings: ['bookings'], leases: ['leases', 'invoices', 'rooms'], invoices: ['invoices', 'leases'], payments: ['paymentProfile', 'transfers'], profile: [], denied: []})[state.page] || [];
+  return ({overview: admin ? ['rooms', 'reports', 'stats'] : ['rooms', 'bookings', 'leases', 'invoices', 'buildings'], buildings: ['buildings', 'rooms', 'leases'], rooms: admin ? ['rooms', 'users'] : ['rooms', 'leases', 'buildings'], users: ['users'], reviews: ['reviews'], reports: ['reports'], bookings: ['bookings'], leases: ['leases', 'invoices', 'rooms'], invoices: ['invoices', 'leases'], payments: ['paymentProfile', 'transfers'], profile: [], denied: []})[state.page] || [];
 }
 function hasPageData() { return pageResources().every(key => Object.hasOwn(state.data, key)); }
 function invalidateResources(path) {
-  const keys = path.startsWith('/landlord/transfer-requests') ? ['transfers', 'invoices']
+  const keys = path.startsWith('/landlord/buildings') || path.startsWith('/landlord/rooms') ? ['buildings', 'rooms']
+    : path.startsWith('/landlord/transfer-requests') ? ['transfers', 'invoices']
     : path.startsWith('/landlord/payment-profile') ? ['paymentProfile']
     : path.startsWith('/landlord/invoices') ? ['invoices']
-    : path.startsWith('/landlord/leases') || path.startsWith('/landlord/residents') ? ['leases', 'rooms', 'invoices']
+    : path.startsWith('/landlord/leases') || path.startsWith('/landlord/residents') ? ['leases', 'rooms', 'invoices', 'buildings']
     : path.startsWith('/admin/users') ? ['users', 'rooms', 'reviews', 'stats']
     : path.includes('/reviews') ? ['reviews', 'rooms']
     : path.includes('/reports') ? ['reports', 'stats']
-    : path.startsWith('/rooms') || path.startsWith('/admin/rooms') ? ['rooms', 'stats', 'bookings', 'reviews', 'reports']
+    : path.startsWith('/rooms') || path.startsWith('/admin/rooms') ? ['rooms', 'stats', 'bookings', 'reviews', 'reports', 'buildings']
     : path.startsWith('/bookings') ? ['bookings'] : path === '/me' ? ['users'] : [];
   for (const key of keys) state.resourceTimes[key] = 0;
 }
@@ -187,7 +192,7 @@ function renderContent() {
   if (state.error && !hasPageData()) { content.innerHTML = heading('Chưa tải được dữ liệu', 'Vui lòng kiểm tra kết nối rồi thử lại.') + `<div class="error-box" role="alert">${e(state.error)}</div>`; return; }
   const focus = document.activeElement?.id;
   const caret = document.activeElement?.selectionStart;
-  content.innerHTML = state.page === 'overview' ? overview() : state.page === 'profile' ? profile() : state.page === 'payments' ? qrUI.renderPage() : ['leases', 'invoices'].includes(state.page) ? rentalUI.renderPage() : listPage();
+  content.innerHTML = state.page === 'overview' ? overview() : state.page === 'profile' ? profile() : state.page === 'buildings' ? buildingUI.renderPage() : state.page === 'payments' ? qrUI.renderPage() : ['leases', 'invoices'].includes(state.page) ? rentalUI.renderPage() : listPage();
   if (state.refreshing) content.insertAdjacentHTML('afterbegin', '<div class="refresh-bar" role="status" aria-label="Đang cập nhật dữ liệu"></div>');
   if (state.error) content.insertAdjacentHTML('afterbegin', `<div class="error-box refresh-error" role="alert">${e(state.error)} Đang giữ dữ liệu lần tải trước.</div>`);
   content.insertAdjacentHTML('beforeend', `<div class="footer-note">Trọ Hà Nội · Không gian quản lý ${state.loadedAt ? `· Cập nhật lúc ${state.loadedAt.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})}` : ''}</div>`);
@@ -248,7 +253,7 @@ function table(headers, body) { return `<div class="table-scroll"><table><thead>
 function roomsTable(rows, compact = false) {
   if (!rows.length) return empty('Chưa có phòng phù hợp', 'Phòng mới và kết quả kiểm duyệt sẽ xuất hiện tại đây.');
   const admin = state.user.role === 'admin';
-  return table(['Thông tin phòng', 'Giá thuê / tháng', 'Trạng thái', ...(compact ? [] : ['Tình trạng']), ...(!admin && !compact ? ['Người ở'] : []), 'Thao tác'], rows.map((r, i) => `<tr><td><div class="room-cell">${thumb(i)}<div><button type="button" class="text-btn cell-title" data-action="room-detail" data-id="${e(r.id)}">${roomName(r)}</button><div class="cell-sub">${e(r.district)} · ${r.area} m²</div></div></div></td><td><div class="price">${money(r.price)}</div><div class="cell-sub">${r.reviewCount ? `★ ${r.rating.toFixed(1)} · ${r.reviewCount} đánh giá` : 'Chưa có đánh giá'}</div></td><td>${badge(r.status, r.status === 'pending' ? 'Chờ duyệt' : '')}${r.reason ? `<div class="cell-sub clamp" title="${e(r.reason)}">${e(r.reason)}</div>` : ''}</td>${compact ? '' : `<td>${badge(r.available ? 'approved' : 'hidden', r.available ? 'Còn phòng' : 'Đã cho thuê')}</td>`}${!admin && !compact ? `<td>${rentalUI.roomCount(r.id)}</td>` : ''}<td><div class="table-actions">${admin ? (r.status !== 'approved' ? button('moderate-room', 'Duyệt', {id: r.id, value: 'approved', cls: 'soft sm'}) : '') + (r.status === 'pending' ? button('moderate-room', 'Từ chối', {id: r.id, value: 'rejected', cls: 'sm'}) : r.status !== 'hidden' ? button('moderate-room', 'Ẩn tin', {id: r.id, value: 'hidden', cls: 'sm'}) : '') : button('edit-room', 'Sửa', {id: r.id, cls: 'sm', symbol: 'edit'}) + (rentalUI.hasActiveLease(r.id) ? button('rental-lease-detail', 'Lượt thuê', {id: state.data.leases.find(l => l.room_id === r.id && l.status === 'active').id, cls: 'sm'}) : button('availability', r.available ? 'Đã cho thuê' : 'Mở phòng', {id: r.id, cls: 'sm'}))}${button('room-detail', 'Chi tiết', {id: r.id, cls: 'ghost sm'})}</div></td></tr>`).join(''));
+  return table(['Thông tin phòng', 'Giá thuê / tháng', 'Trạng thái', ...(compact ? [] : ['Tình trạng']), ...(!admin && !compact ? ['Người ở'] : []), 'Thao tác'], rows.map((r, i) => `<tr><td><div class="room-cell">${thumb(i)}<div><button type="button" class="text-btn cell-title" data-action="room-detail" data-id="${e(r.id)}">${roomName(r)}</button><div class="cell-sub">${e(r.district)} · ${r.area} m²${r.buildingName ? `<br>${e(r.buildingName)} · P.${e(r.roomNumber)} · Tầng ${r.floor}` : ''}</div></div></div></td><td><div class="price">${money(r.price)}</div><div class="cell-sub">${r.reviewCount ? `★ ${r.rating.toFixed(1)} · ${r.reviewCount} đánh giá` : 'Chưa có đánh giá'}</div></td><td>${badge(r.status, r.status === 'pending' ? 'Chờ duyệt' : '')}${r.reason ? `<div class="cell-sub clamp" title="${e(r.reason)}">${e(r.reason)}</div>` : ''}</td>${compact ? '' : `<td>${badge(r.available ? 'approved' : 'hidden', r.available ? 'Còn phòng' : 'Đã cho thuê')}</td>`}${!admin && !compact ? `<td>${rentalUI.roomCount(r.id)}</td>` : ''}<td><div class="table-actions">${admin ? (r.status !== 'approved' ? button('moderate-room', 'Duyệt', {id: r.id, value: 'approved', cls: 'soft sm'}) : '') + (r.status === 'pending' ? button('moderate-room', 'Từ chối', {id: r.id, value: 'rejected', cls: 'sm'}) : r.status !== 'hidden' ? button('moderate-room', 'Ẩn tin', {id: r.id, value: 'hidden', cls: 'sm'}) : '') : button('edit-room', 'Sửa', {id: r.id, cls: 'sm', symbol: 'edit'}) + (rentalUI.hasActiveLease(r.id) ? button('rental-lease-detail', 'Lượt thuê', {id: state.data.leases.find(l => l.room_id === r.id && l.status === 'active').id, cls: 'sm'}) : button('availability', r.available ? 'Đã cho thuê' : 'Mở phòng', {id: r.id, cls: 'sm'}))}${button('room-detail', 'Chi tiết', {id: r.id, cls: 'ghost sm'})}</div></td></tr>`).join(''));
 }
 function usersTable(rows) {
   if (!rows.length) return empty();
@@ -278,7 +283,7 @@ function openDialog(title, body, {form = '', action = '', id = '', value = '', s
 }
 function roomEditor(room = {}) {
   const existing = !!room.id;
-  openDialog(existing ? 'Chỉnh sửa phòng trọ' : 'Thêm phòng trọ mới', `<div class="inline-alert">${existing ? 'Thay đổi nội dung sẽ đưa tin về trạng thái chờ quản trị viên duyệt lại.' : 'Tin mới sẽ được quản trị viên kiểm tra trước khi hiển thị đến người tìm phòng.'}</div><div class="form-grid"><div class="span-all">${field('Tên phòng / tiêu đề tin', 'title', room.title, 'minlength="5" maxlength="100" required placeholder="Ví dụ: Phòng khép kín có ban công tại Cầu Giấy"')}</div><label class="field">Khu vực<select name="district" aria-label="Khu vực" required><option value="">Chọn khu vực</option>${DISTRICTS.map(d => `<option ${d === room.district ? 'selected' : ''}>${e(d)}</option>`).join('')}</select></label>${field('Số điện thoại liên hệ', 'phone', room.phone, 'type="tel" pattern="(0[0-9]{9}|\\+84[0-9]{9})" required placeholder="0912345678"')}<div class="span-all">${field('Địa chỉ', 'address', room.address, 'minlength="5" maxlength="200" required')}</div>${field('Giá thuê / tháng (VNĐ)', 'price', room.price ?? '', 'type="number" min="100000" max="100000000" step="1" required')}${field('Diện tích (m²)', 'area', room.area ?? '', 'type="number" min="5" max="1000" step="1" required')}<label class="field span-all">Mô tả phòng<textarea name="description" rows="4" minlength="10" maxlength="3000" required>${e(room.description)}</textarea></label><fieldset class="amenities span-all"><legend>Tiện ích</legend>${AMENITIES.map(a => `<label class="check-field"><input type="checkbox" name="features" value="${e(a)}" ${room.features?.includes(a) ? 'checked' : ''}>${e(a)}</label>`).join('')}</fieldset><label class="check-field span-all"><input type="checkbox" name="available" ${room.available !== false ? 'checked' : ''}>Phòng còn trống, đang nhận người thuê</label></div>`, {form: 'room-form', id: room.id || '', submit: existing ? 'Lưu & gửi duyệt lại' : 'Đăng phòng chờ duyệt'});
+  openDialog(existing ? 'Chỉnh sửa phòng trọ' : 'Thêm phòng trọ mới', `<div class="inline-alert">${existing ? 'Thay đổi nội dung sẽ đưa tin về trạng thái chờ quản trị viên duyệt lại.' : 'Tin mới sẽ được quản trị viên kiểm tra trước khi hiển thị đến người tìm phòng.'}</div><div class="form-grid">${buildingUI.locationFields(room)}<div class="span-all">${field('Tên phòng / tiêu đề tin', 'title', room.title, 'minlength="5" maxlength="100" required placeholder="Ví dụ: Phòng khép kín có ban công tại Cầu Giấy"')}</div><label class="field">Khu vực<select name="district" aria-label="Khu vực" required><option value="">Chọn khu vực</option>${DISTRICTS.map(d => `<option ${d === room.district ? 'selected' : ''}>${e(d)}</option>`).join('')}</select></label>${field('Số điện thoại liên hệ', 'phone', room.phone, 'type="tel" pattern="(0[0-9]{9}|\\+84[0-9]{9})" required placeholder="0912345678"')}<div class="span-all">${field('Địa chỉ', 'address', room.address, 'minlength="5" maxlength="200" required')}</div>${field('Giá thuê / tháng (VNĐ)', 'price', room.price ?? '', 'type="number" min="100000" max="100000000" step="1" required')}${field('Diện tích (m²)', 'area', room.area ?? '', 'type="number" min="5" max="1000" step="1" required')}<label class="field span-all">Mô tả phòng<textarea name="description" rows="4" minlength="10" maxlength="3000" required>${e(room.description)}</textarea></label><fieldset class="amenities span-all"><legend>Tiện ích</legend>${AMENITIES.map(a => `<label class="check-field"><input type="checkbox" name="features" value="${e(a)}" ${room.features?.includes(a) ? 'checked' : ''}>${e(a)}</label>`).join('')}</fieldset><label class="check-field span-all"><input type="checkbox" name="available" ${room.available !== false ? 'checked' : ''}>Phòng còn trống, đang nhận người thuê</label></div>`, {form: 'room-form', id: room.id || '', submit: existing ? 'Lưu & gửi duyệt lại' : 'Đăng phòng chờ duyệt'});
 }
 function roomDetail(room) {
   const owner = state.data.users?.find(u => u.id === room.ownerId);
@@ -328,6 +333,7 @@ async function handleAction(action, id, value) {
   if (action === 'password-toggle') { const input = $('#login-password'); input.type = input.type === 'password' ? 'text' : 'password'; $('.password-toggle').setAttribute('aria-label', input.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'); return; }
   if (action === 'close-dialog') { modal.close(); return; }
   if (!state.user) return;
+  if (await buildingUI.action(action, id, value)) return;
   if (await qrUI.action(action, id, value)) return;
   if (await rentalUI.action(action, id, value)) return;
   if (action === 'menu') { $('.shell')?.classList.toggle('nav-open'); return; }
@@ -389,11 +395,13 @@ document.addEventListener('click', event => {
   handleAction(target.dataset.action, target.dataset.id, target.dataset.value).catch(error => toast(error.message, true));
 });
 document.addEventListener('input', event => {
+  buildingUI.input(event);
   rentalUI.input(event);
   if (event.target.id === 'rental-period') { state.period = event.target.value; state.pageNumber = 1; renderContent(); return; }
   if (event.target.id === 'search-filter') { state.query = event.target.value; state.pageNumber = 1; clearTimeout(searchTimer); if (!event.isComposing) searchTimer = setTimeout(renderContent, 140); }
 });
 document.addEventListener('change', event => {
+  buildingUI.input(event);
   rentalUI.input(event);
   const key = {'status-filter': 'status', 'district-filter': 'district', 'available-filter': 'available', 'role-filter': 'role', 'sort-filter': 'sort'}[event.target.id];
   if (key) { state[key] = event.target.value; state.pageNumber = 1; renderContent(); }
@@ -425,11 +433,13 @@ document.addEventListener('submit', async event => {
     finally { state.authenticating = false; btn.disabled = false; btn.textContent = 'Đăng nhập'; }
     return;
   }
+  if (await buildingUI.submit(form, body)) return;
   if (await qrUI.submit(form, body)) return;
   if (await rentalUI.submit(form, body)) return;
   const id = encodeURIComponent(form.dataset.id || '');
   const value = form.dataset.value;
   if (form.id === 'room-form') {
+    body.floor = Number(body.floor);
     body.price = Number(body.price); body.area = Number(body.area); body.features = new FormData(form).getAll('features'); body.available = new FormData(form).has('available');
     await mutate(() => api(id ? 'PUT' : 'POST', id ? `/rooms/${id}` : '/rooms', body), 'Đã lưu phòng và gửi quản trị viên duyệt.');
   } else if (form.id === 'delete-form') await mutate(() => api('DELETE', `/rooms/${id}`), 'Đã xóa tin đăng.');

@@ -1,5 +1,11 @@
 # Database — MySQL
 
+Tòa nhà được lưu trong `buildings`, vị trí phòng trong `building_rooms` (mỗi phòng thuộc tối đa một tòa).
+Hai bảng mới được tạo tự động lúc Backend khởi động; không cần xóa/import lại dữ liệu cũ.
+`building_rooms` có khóa ngoại tới phòng và tòa, số phòng duy nhất trong mỗi tòa.
+Chỉ quan hệ vị trí được xóa cùng phòng; xóa tòa còn phòng bị từ chối để bảo toàn lịch sử thuê/thu tiền.
+Chạy `Backend\.venv\Scripts\python.exe Backend\demo_buildings.py` để bổ sung bộ demo tòa nhà sau bộ demo tài khoản.
+
 - `schema.sql`: cấu trúc bảng MySQL; backend tự tạo các bảng còn thiếu khi khởi động.
 - `legacy_sqlite_schema.sql`: cấu trúc SQLite cũ, chỉ phục vụ kiểm thử chuyển dữ liệu.
 - `data/mysql/`: dữ liệu MySQL cục bộ đang sử dụng.

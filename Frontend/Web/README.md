@@ -40,6 +40,29 @@ Lệnh `scripts\start-local.cmd` cũng phục vụ web tại cùng địa chỉ.
 “Quản lý trọ” sử dụng tài khoản chủ trọ hiện có, chưa có vai trò nhân viên được ủy quyền
 quản lý tài sản của người khác. Hồ sơ thuê và sổ thu chỉ thuộc chủ trọ sở hữu phòng.
 
+## Tòa nhà & phòng
+
+Chủ trọ vào **Tòa nhà & phòng → Thêm tòa nhà**, nhập tên, khu vực, địa chỉ và số tầng.
+Chọn **Xem phòng** để mở sơ đồ theo tầng hoặc **Xem phòng trống** để chỉ hiện phòng có thể nhận khách.
+Trong tòa, chọn **Thêm phòng trong tòa** để tạo tin mới (vẫn chờ quản trị duyệt), hoặc **Gắn phòng đã có**.
+Mỗi phòng có số phòng riêng và tầng; không trùng số phòng trong một tòa. Nút **Vị trí** cho phép chuyển/gỡ phòng.
+Phòng cũ chưa gắn tòa vẫn dùng bình thường. Tòa còn phòng không thể bị xóa.
+
+Màu xanh lá: phòng trống; xanh dương: có lượt thuê đang mở/giữ chỗ; xám: tạm ngừng nhận khách.
+Số liệu được cập nhật khi tạo/kết thúc lượt thuê hoặc đổi tình trạng phòng. Tin chưa duyệt có thể trống
+nhưng chưa hiển thị cho người tìm trọ. Tính năng tòa nhà chỉ dành cho chủ trọ, không xuất hiện ở khu vực admin.
+
+Thêm dữ liệu giả lập (sau `demo_data.py`):
+
+```powershell
+Backend\.venv\Scripts\python.exe Backend\demo_buildings.py
+```
+
+Tạo thêm 6 tòa, 48 phòng (24 trống, 18 có lượt thuê, 6 tạm ngừng), 18 lượt thuê,
+36 người ở, 36 hóa đơn, 18 phiếu thu, 12 đánh giá và 6 lịch hẹn. Chủ Minh có 4 tòa, chủ Lan có 2 tòa.
+Tất cả gắn nhãn DEMO; chạy lại không nhân bản, không đổi mật khẩu và không ghi đè chỉnh sửa.
+Các phòng/đánh giá/lịch hẹn/hóa đơn dùng chung API nên xuất hiện trên app sau khi làm mới.
+
 ## Người ở, thời gian thuê và thanh toán
 
 1. Vào **Người ở & thời hạn thuê → Tạo lượt thuê**, chọn phòng, nhập người đại diện,

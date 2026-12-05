@@ -6,6 +6,10 @@
 - Web chủ trọ: https://tro-ha-noi.onrender.com/web/landlord/
 - API: https://tro-ha-noi.onrender.com (`/health` kiểm tra kết nối TiDB).
 
+Chủ trọ có mục **Tòa nhà & phòng**: thêm tòa, tạo/gắn phòng theo tầng và số phòng,
+xem phòng trống/đang thuê/tạm ngừng. Bộ demo bổ sung nằm trong `Backend/demo_buildings.py`
+(6 tòa, 48 phòng, người ở và hóa đơn); xem hướng dẫn trong `Frontend/Web/README.md`.
+
 Backend chạy trên Render, database TiDB Cloud Starter tương thích MySQL; có thể dùng khi tắt
 VS Code và Backend local. Gói Render Free có thời gian chờ khi thức dậy sau lúc không sử dụng.
 Tài khoản cloud có mật khẩu ngẫu nhiên riêng, lưu trong `Database/data/cloud-demo-accounts.json`
